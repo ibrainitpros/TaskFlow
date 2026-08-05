@@ -42,5 +42,10 @@ lib/
 
 - **Step 1:** App shell (sidebar, header, view toggle placeholders)
 - **Step 2:** Drift schema, repositories, seed data, live sidebar counts
+- **Step 3:** List view with project groups, due dates, tags, completion toggle, nav filters
+- **Step 4:** Flowchart canvas with pan/zoom, dependency arrows, task nodes
+- **Step 5:** Task editor (notes, tags, due, delegate, location), create task, dependent-task linking
+- **Step 6:** Long-press drag to reposition flowchart nodes; local due-date notifications
+- **Step 7:** Location coordinates + nearby reminders; flowchart PDF share/print
 
-Still upcoming: real list/flowchart UI, CRUD, notifications, location, PDF/share.
+Core Taskheat-inspired feature set is in place.

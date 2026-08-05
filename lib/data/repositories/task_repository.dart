@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../database/app_database.dart';
+import '../dependency_graph.dart';
 import '../mappers.dart';
 import '../models/models.dart';
 
@@ -8,6 +10,7 @@ class TaskRepository {
   TaskRepository(this._db);
 
   final AppDatabase _db;
+  static const _uuid = Uuid();
 
   Future<Map<String, List<String>>> _tagIdsByTask() async {
     final rows = await _db.select(_db.taskTags).get();
@@ -143,6 +146,105 @@ class TaskRepository {
     );
   }
 
+  Future<void> updatePosition(
+    String taskId, {
+    required double positionX,
+    required double positionY,
+  }) async {
+    final existing = await getById(taskId);
+    if (existing == null) return;
+    await upsert(
+      existing.copyWith(
+        positionX: positionX,
+        positionY: positionY,
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
+  Future<void> setCompleted(String taskId, bool isCompleted) async {
+    final existing = await getById(taskId);
+    if (existing == null) return;
+    await upsert(
+      existing.copyWith(
+        isCompleted: isCompleted,
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
+  Future<Task> createTask({
+    required String projectId,
+    required String title,
+    String? notes,
+    DateTime? dueAt,
+    String? delegate,
+    String? location,
+    double? latitude,
+    double? longitude,
+    int? colorValue,
+    double positionX = 80,
+    double positionY = 80,
+    List<String> tagIds = const [],
+    String? id,
+  }) async {
+    final now = DateTime.now();
+    final task = Task(
+      id: id ?? _newId(),
+      projectId: projectId,
+      title: title.trim().isEmpty ? 'New task' : title.trim(),
+      notes: notes,
+      dueAt: dueAt,
+      delegate: delegate,
+      location: location,
+      latitude: latitude,
+      longitude: longitude,
+      colorValue: colorValue,
+      positionX: positionX,
+      positionY: positionY,
+      createdAt: now,
+      updatedAt: now,
+      tagIds: tagIds,
+    );
+    await upsert(task);
+    return task;
+  }
+
+  /// Creates a child task and a dependency [parent] → [child].
+  Future<Task> createDependentTask({
+    required Task parent,
+    String title = 'New task',
+  }) async {
+    final child = await createTask(
+      projectId: parent.projectId,
+      title: title,
+      positionX: parent.positionX,
+      positionY: parent.positionY + 130,
+      tagIds: parent.tagIds,
+      colorValue: parent.colorValue,
+    );
+    await upsertDependency(
+      TaskDependency(
+        id: _newId('dep'),
+        fromTaskId: parent.id,
+        toTaskId: child.id,
+      ),
+    );
+    return child;
+  }
+
+  Future<void> deleteTask(String taskId) async {
+    await (_db.delete(_db.taskTags)..where((t) => t.taskId.equals(taskId))).go();
+    await (_db.delete(_db.taskDependencies)
+          ..where(
+            (t) => t.fromTaskId.equals(taskId) | t.toTaskId.equals(taskId),
+          ))
+        .go();
+    await (_db.delete(_db.tasks)..where((t) => t.id.equals(taskId))).go();
+  }
+
+  static String _newId([String prefix = 'task']) => '$prefix-${_uuid.v4()}';
+
   Future<void> upsert(Task task) async {
     await _db.into(_db.tasks).insertOnConflictUpdate(
           TasksCompanion.insert(
@@ -154,6 +256,9 @@ class TaskRepository {
             dueAt: Value(task.dueAt),
             delegate: Value(task.delegate),
             location: Value(task.location),
+            latitude: Value(task.latitude),
+            longitude: Value(task.longitude),
+            locationNotified: Value(task.locationNotified),
             colorValue: Value(task.colorValue),
             positionX: Value(task.positionX),
             positionY: Value(task.positionY),
@@ -180,5 +285,46 @@ class TaskRepository {
             toTaskId: dependency.toTaskId,
           ),
         );
+  }
+
+  /// Links [fromTaskId] (father) → [toTaskId] (child). Child waits on father.
+  /// Returns false if invalid (self, duplicate, or cycle).
+  Future<bool> linkDependency({
+    required String fromTaskId,
+    required String toTaskId,
+  }) async {
+    final deps = await getDependencies();
+    if (DependencyGraph.alreadyLinked(
+          fromId: fromTaskId,
+          toId: toTaskId,
+          dependencies: deps,
+        ) ||
+        DependencyGraph.wouldCreateCycle(
+          fromId: fromTaskId,
+          toId: toTaskId,
+          dependencies: deps,
+        )) {
+      return false;
+    }
+    await upsertDependency(
+      TaskDependency(
+        id: _newId('dep'),
+        fromTaskId: fromTaskId,
+        toTaskId: toTaskId,
+      ),
+    );
+    return true;
+  }
+
+  Future<void> unlinkDependency({
+    required String fromTaskId,
+    required String toTaskId,
+  }) async {
+    await (_db.delete(_db.taskDependencies)
+          ..where(
+            (t) =>
+                t.fromTaskId.equals(fromTaskId) & t.toTaskId.equals(toTaskId),
+          ))
+        .go();
   }
 }

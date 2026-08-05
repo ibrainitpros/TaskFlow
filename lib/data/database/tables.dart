@@ -23,6 +23,11 @@ class Tasks extends Table {
   DateTimeColumn get dueAt => dateTime().nullable()();
   TextColumn get delegate => text().nullable()();
   TextColumn get location => text().nullable()();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
+  /// Avoid repeating proximity alerts until location changes / task resets.
+  BoolColumn get locationNotified =>
+      boolean().withDefault(const Constant(false))();
   /// ARGB int for soft pastel highlight / card accent.
   IntColumn get colorValue => integer().nullable()();
   /// Flowchart canvas position.

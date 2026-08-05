@@ -399,6 +399,43 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _locationNotifiedMeta = const VerificationMeta(
+    'locationNotified',
+  );
+  @override
+  late final GeneratedColumn<bool> locationNotified = GeneratedColumn<bool>(
+    'location_notified',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("location_notified" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _colorValueMeta = const VerificationMeta(
     'colorValue',
   );
@@ -468,6 +505,9 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     dueAt,
     delegate,
     location,
+    latitude,
+    longitude,
+    locationNotified,
     colorValue,
     positionX,
     positionY,
@@ -538,6 +578,27 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
       context.handle(
         _locationMeta,
         location.isAcceptableOrUnknown(data['location']!, _locationMeta),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
+    if (data.containsKey('location_notified')) {
+      context.handle(
+        _locationNotifiedMeta,
+        locationNotified.isAcceptableOrUnknown(
+          data['location_notified']!,
+          _locationNotifiedMeta,
+        ),
       );
     }
     if (data.containsKey('color_value')) {
@@ -611,6 +672,18 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
         DriftSqlType.string,
         data['${effectivePrefix}location'],
       ),
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
+      locationNotified: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}location_notified'],
+      )!,
       colorValue: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}color_value'],
@@ -649,6 +722,11 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
   final DateTime? dueAt;
   final String? delegate;
   final String? location;
+  final double? latitude;
+  final double? longitude;
+
+  /// Avoid repeating proximity alerts until location changes / task resets.
+  final bool locationNotified;
 
   /// ARGB int for soft pastel highlight / card accent.
   final int? colorValue;
@@ -667,6 +745,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     this.dueAt,
     this.delegate,
     this.location,
+    this.latitude,
+    this.longitude,
+    required this.locationNotified,
     this.colorValue,
     required this.positionX,
     required this.positionY,
@@ -692,6 +773,13 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     if (!nullToAbsent || location != null) {
       map['location'] = Variable<String>(location);
     }
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
+    map['location_notified'] = Variable<bool>(locationNotified);
     if (!nullToAbsent || colorValue != null) {
       map['color_value'] = Variable<int>(colorValue);
     }
@@ -720,6 +808,13 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       location: location == null && nullToAbsent
           ? const Value.absent()
           : Value(location),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
+      locationNotified: Value(locationNotified),
       colorValue: colorValue == null && nullToAbsent
           ? const Value.absent()
           : Value(colorValue),
@@ -744,6 +839,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       dueAt: serializer.fromJson<DateTime?>(json['dueAt']),
       delegate: serializer.fromJson<String?>(json['delegate']),
       location: serializer.fromJson<String?>(json['location']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
+      locationNotified: serializer.fromJson<bool>(json['locationNotified']),
       colorValue: serializer.fromJson<int?>(json['colorValue']),
       positionX: serializer.fromJson<double>(json['positionX']),
       positionY: serializer.fromJson<double>(json['positionY']),
@@ -763,6 +861,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       'dueAt': serializer.toJson<DateTime?>(dueAt),
       'delegate': serializer.toJson<String?>(delegate),
       'location': serializer.toJson<String?>(location),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
+      'locationNotified': serializer.toJson<bool>(locationNotified),
       'colorValue': serializer.toJson<int?>(colorValue),
       'positionX': serializer.toJson<double>(positionX),
       'positionY': serializer.toJson<double>(positionY),
@@ -780,6 +881,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     Value<DateTime?> dueAt = const Value.absent(),
     Value<String?> delegate = const Value.absent(),
     Value<String?> location = const Value.absent(),
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
+    bool? locationNotified,
     Value<int?> colorValue = const Value.absent(),
     double? positionX,
     double? positionY,
@@ -794,6 +898,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     dueAt: dueAt.present ? dueAt.value : this.dueAt,
     delegate: delegate.present ? delegate.value : this.delegate,
     location: location.present ? location.value : this.location,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
+    locationNotified: locationNotified ?? this.locationNotified,
     colorValue: colorValue.present ? colorValue.value : this.colorValue,
     positionX: positionX ?? this.positionX,
     positionY: positionY ?? this.positionY,
@@ -812,6 +919,11 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       dueAt: data.dueAt.present ? data.dueAt.value : this.dueAt,
       delegate: data.delegate.present ? data.delegate.value : this.delegate,
       location: data.location.present ? data.location.value : this.location,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      locationNotified: data.locationNotified.present
+          ? data.locationNotified.value
+          : this.locationNotified,
       colorValue: data.colorValue.present
           ? data.colorValue.value
           : this.colorValue,
@@ -833,6 +945,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           ..write('dueAt: $dueAt, ')
           ..write('delegate: $delegate, ')
           ..write('location: $location, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('locationNotified: $locationNotified, ')
           ..write('colorValue: $colorValue, ')
           ..write('positionX: $positionX, ')
           ..write('positionY: $positionY, ')
@@ -852,6 +967,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     dueAt,
     delegate,
     location,
+    latitude,
+    longitude,
+    locationNotified,
     colorValue,
     positionX,
     positionY,
@@ -870,6 +988,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           other.dueAt == this.dueAt &&
           other.delegate == this.delegate &&
           other.location == this.location &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.locationNotified == this.locationNotified &&
           other.colorValue == this.colorValue &&
           other.positionX == this.positionX &&
           other.positionY == this.positionY &&
@@ -886,6 +1007,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
   final Value<DateTime?> dueAt;
   final Value<String?> delegate;
   final Value<String?> location;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
+  final Value<bool> locationNotified;
   final Value<int?> colorValue;
   final Value<double> positionX;
   final Value<double> positionY;
@@ -901,6 +1025,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     this.dueAt = const Value.absent(),
     this.delegate = const Value.absent(),
     this.location = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.locationNotified = const Value.absent(),
     this.colorValue = const Value.absent(),
     this.positionX = const Value.absent(),
     this.positionY = const Value.absent(),
@@ -917,6 +1044,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     this.dueAt = const Value.absent(),
     this.delegate = const Value.absent(),
     this.location = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.locationNotified = const Value.absent(),
     this.colorValue = const Value.absent(),
     this.positionX = const Value.absent(),
     this.positionY = const Value.absent(),
@@ -935,6 +1065,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Expression<DateTime>? dueAt,
     Expression<String>? delegate,
     Expression<String>? location,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<bool>? locationNotified,
     Expression<int>? colorValue,
     Expression<double>? positionX,
     Expression<double>? positionY,
@@ -951,6 +1084,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       if (dueAt != null) 'due_at': dueAt,
       if (delegate != null) 'delegate': delegate,
       if (location != null) 'location': location,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (locationNotified != null) 'location_notified': locationNotified,
       if (colorValue != null) 'color_value': colorValue,
       if (positionX != null) 'position_x': positionX,
       if (positionY != null) 'position_y': positionY,
@@ -969,6 +1105,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Value<DateTime?>? dueAt,
     Value<String?>? delegate,
     Value<String?>? location,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
+    Value<bool>? locationNotified,
     Value<int?>? colorValue,
     Value<double>? positionX,
     Value<double>? positionY,
@@ -985,6 +1124,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       dueAt: dueAt ?? this.dueAt,
       delegate: delegate ?? this.delegate,
       location: location ?? this.location,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      locationNotified: locationNotified ?? this.locationNotified,
       colorValue: colorValue ?? this.colorValue,
       positionX: positionX ?? this.positionX,
       positionY: positionY ?? this.positionY,
@@ -1021,6 +1163,15 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     if (location.present) {
       map['location'] = Variable<String>(location.value);
     }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (locationNotified.present) {
+      map['location_notified'] = Variable<bool>(locationNotified.value);
+    }
     if (colorValue.present) {
       map['color_value'] = Variable<int>(colorValue.value);
     }
@@ -1053,6 +1204,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
           ..write('dueAt: $dueAt, ')
           ..write('delegate: $delegate, ')
           ..write('location: $location, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('locationNotified: $locationNotified, ')
           ..write('colorValue: $colorValue, ')
           ..write('positionX: $positionX, ')
           ..write('positionY: $positionY, ')
@@ -2173,6 +2327,9 @@ typedef $$TasksTableCreateCompanionBuilder =
       Value<DateTime?> dueAt,
       Value<String?> delegate,
       Value<String?> location,
+      Value<double?> latitude,
+      Value<double?> longitude,
+      Value<bool> locationNotified,
       Value<int?> colorValue,
       Value<double> positionX,
       Value<double> positionY,
@@ -2190,6 +2347,9 @@ typedef $$TasksTableUpdateCompanionBuilder =
       Value<DateTime?> dueAt,
       Value<String?> delegate,
       Value<String?> location,
+      Value<double?> latitude,
+      Value<double?> longitude,
+      Value<bool> locationNotified,
       Value<int?> colorValue,
       Value<double> positionX,
       Value<double> positionY,
@@ -2318,6 +2478,21 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<String> get location => $composableBuilder(
     column: $table.location,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get locationNotified => $composableBuilder(
+    column: $table.locationNotified,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2489,6 +2664,21 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get locationNotified => $composableBuilder(
+    column: $table.locationNotified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get colorValue => $composableBuilder(
     column: $table.colorValue,
     builder: (column) => ColumnOrderings(column),
@@ -2569,6 +2759,17 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<String> get location =>
       $composableBuilder(column: $table.location, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<bool> get locationNotified => $composableBuilder(
+    column: $table.locationNotified,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get colorValue => $composableBuilder(
     column: $table.colorValue,
@@ -2727,6 +2928,9 @@ class $$TasksTableTableManager
                 Value<DateTime?> dueAt = const Value.absent(),
                 Value<String?> delegate = const Value.absent(),
                 Value<String?> location = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
+                Value<bool> locationNotified = const Value.absent(),
                 Value<int?> colorValue = const Value.absent(),
                 Value<double> positionX = const Value.absent(),
                 Value<double> positionY = const Value.absent(),
@@ -2742,6 +2946,9 @@ class $$TasksTableTableManager
                 dueAt: dueAt,
                 delegate: delegate,
                 location: location,
+                latitude: latitude,
+                longitude: longitude,
+                locationNotified: locationNotified,
                 colorValue: colorValue,
                 positionX: positionX,
                 positionY: positionY,
@@ -2759,6 +2966,9 @@ class $$TasksTableTableManager
                 Value<DateTime?> dueAt = const Value.absent(),
                 Value<String?> delegate = const Value.absent(),
                 Value<String?> location = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
+                Value<bool> locationNotified = const Value.absent(),
                 Value<int?> colorValue = const Value.absent(),
                 Value<double> positionX = const Value.absent(),
                 Value<double> positionY = const Value.absent(),
@@ -2774,6 +2984,9 @@ class $$TasksTableTableManager
                 dueAt: dueAt,
                 delegate: delegate,
                 location: location,
+                latitude: latitude,
+                longitude: longitude,
+                locationNotified: locationNotified,
                 colorValue: colorValue,
                 positionX: positionX,
                 positionY: positionY,

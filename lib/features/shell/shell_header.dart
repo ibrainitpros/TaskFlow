@@ -14,6 +14,7 @@ class ShellHeader extends StatelessWidget {
     required this.onViewModeChanged,
     required this.onShowCompletedChanged,
     required this.onAddPressed,
+    this.onSharePressed,
   });
 
   final NavItem navItem;
@@ -22,6 +23,7 @@ class ShellHeader extends StatelessWidget {
   final ValueChanged<ContentViewMode> onViewModeChanged;
   final ValueChanged<bool> onShowCompletedChanged;
   final VoidCallback onAddPressed;
+  final VoidCallback? onSharePressed;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +95,13 @@ class ShellHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(width: 4),
+          if (onSharePressed != null)
+            IconButton(
+              onPressed: onSharePressed,
+              tooltip: 'Share flowchart',
+              icon: const Icon(Icons.ios_share_outlined, size: 22),
+              color: AppColors.textPrimary,
+            ),
           IconButton(
             onPressed: onAddPressed,
             tooltip: 'Add task',

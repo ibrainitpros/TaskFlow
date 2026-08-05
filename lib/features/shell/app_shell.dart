@@ -5,8 +5,11 @@ import '../../core/constants/nav_items.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
-import '../flowchart/flowchart_placeholder.dart';
-import '../list/list_placeholder.dart';
+import '../export/share_flowchart.dart';
+import '../flowchart/flowchart_view.dart';
+import '../list/task_list_view.dart';
+import '../task_editor/project_context.dart';
+import '../task_editor/task_editor_sheet.dart';
 import 'app_sidebar.dart';
 import 'shell_header.dart';
 import 'shell_state.dart';
@@ -16,10 +19,24 @@ class AppShell extends ConsumerWidget {
 
   static const double sidebarWidth = 260;
 
+  void _openCreate(BuildContext context, WidgetRef ref) {
+    final shell = ref.read(shellProvider);
+    final projects = ref.read(projectsProvider).valueOrNull ?? const [];
+    showTaskEditor(
+      context,
+      preferredProjectId: preferredProjectId(
+        navId: shell.selectedNavId,
+        projects: projects,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shell = ref.watch(shellProvider);
     final ready = ref.watch(databaseReadyProvider);
+    ref.watch(remindersReadyProvider);
+    ref.watch(locationMonitorReadyProvider);
     final projects = ref.watch(projectsProvider).valueOrNull ?? const [];
     final tags = ref.watch(tagsProvider).valueOrNull ?? const [];
     final counts = ref.watch(navCountsProvider).valueOrNull ?? const NavCounts();
@@ -60,7 +77,10 @@ class AppShell extends ConsumerWidget {
           onShowCompletedChanged: (value) {
             ref.read(shellProvider.notifier).toggleShowCompleted(value);
           },
-          onAddPressed: () {},
+          onAddPressed: () => _openCreate(context, ref),
+          onSharePressed: shell.viewMode == ContentViewMode.flowchart
+              ? () => shareCurrentFlowchart(context, ref)
+              : null,
         ),
         Expanded(
           child: ready.when(
@@ -75,8 +95,8 @@ class AppShell extends ConsumerWidget {
               ),
             ),
             data: (_) => shell.viewMode == ContentViewMode.flowchart
-                ? const FlowchartPlaceholder()
-                : const ListPlaceholder(),
+                ? const FlowchartView()
+                : const TaskListView(),
           ),
         ),
       ],
@@ -113,7 +133,7 @@ class AppShell extends ConsumerWidget {
         title: Text(navItem.label),
         actions: [
           IconButton(
-            onPressed: () {},
+            onPressed: () => _openCreate(context, ref),
             icon: const Icon(Icons.add),
           ),
         ],

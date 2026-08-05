@@ -36,6 +36,9 @@ class Task {
     this.dueAt,
     this.delegate,
     this.location,
+    this.latitude,
+    this.longitude,
+    this.locationNotified = false,
     this.colorValue,
     this.positionX = 0,
     this.positionY = 0,
@@ -52,6 +55,9 @@ class Task {
   final DateTime? dueAt;
   final String? delegate;
   final String? location;
+  final double? latitude;
+  final double? longitude;
+  final bool locationNotified;
   final int? colorValue;
   final double positionX;
   final double positionY;
@@ -61,6 +67,8 @@ class Task {
 
   bool get isDelegated => delegate != null && delegate!.trim().isNotEmpty;
 
+  bool get hasCoordinates => latitude != null && longitude != null;
+
   Task copyWith({
     String? title,
     String? notes,
@@ -68,6 +76,9 @@ class Task {
     DateTime? dueAt,
     String? delegate,
     String? location,
+    double? latitude,
+    double? longitude,
+    bool? locationNotified,
     int? colorValue,
     double? positionX,
     double? positionY,
@@ -76,6 +87,7 @@ class Task {
     bool clearDueAt = false,
     bool clearDelegate = false,
     bool clearLocation = false,
+    bool clearCoordinates = false,
     bool clearColor = false,
     bool clearNotes = false,
   }) {
@@ -88,6 +100,9 @@ class Task {
       dueAt: clearDueAt ? null : (dueAt ?? this.dueAt),
       delegate: clearDelegate ? null : (delegate ?? this.delegate),
       location: clearLocation ? null : (location ?? this.location),
+      latitude: clearCoordinates ? null : (latitude ?? this.latitude),
+      longitude: clearCoordinates ? null : (longitude ?? this.longitude),
+      locationNotified: locationNotified ?? this.locationNotified,
       colorValue: clearColor ? null : (colorValue ?? this.colorValue),
       positionX: positionX ?? this.positionX,
       positionY: positionY ?? this.positionY,
