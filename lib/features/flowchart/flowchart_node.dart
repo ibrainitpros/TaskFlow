@@ -22,10 +22,12 @@ class FlowchartNode extends StatelessWidget {
     required this.onMoveStart,
     required this.onMoveUpdate,
     required this.onMoveEnd,
+    required this.onChildLinkArm,
     required this.onChildLinkStart,
     required this.onChildLinkUpdate,
     required this.onChildLinkEnd,
     required this.onChildLinkCancel,
+    required this.onPrerequisiteLinkArm,
     required this.onPrerequisiteLinkStart,
     required this.onPrerequisiteLinkUpdate,
     required this.onPrerequisiteLinkEnd,
@@ -52,10 +54,12 @@ class FlowchartNode extends StatelessWidget {
   final ValueChanged<Offset> onMoveStart;
   final ValueChanged<Offset> onMoveUpdate;
   final VoidCallback onMoveEnd;
+  final VoidCallback onChildLinkArm;
   final ValueChanged<Offset> onChildLinkStart;
   final ValueChanged<Offset> onChildLinkUpdate;
   final ValueChanged<Offset> onChildLinkEnd;
   final VoidCallback onChildLinkCancel;
+  final VoidCallback onPrerequisiteLinkArm;
   final ValueChanged<Offset> onPrerequisiteLinkStart;
   final ValueChanged<Offset> onPrerequisiteLinkUpdate;
   final ValueChanged<Offset> onPrerequisiteLinkEnd;
@@ -78,6 +82,7 @@ class FlowchartNode extends StatelessWidget {
             ? AppColors.accent
             : AppColors.divider);
     final canComplete = !isBlocked || task.isCompleted;
+    final isActual = !isBlocked && !task.isCompleted;
 
     return SizedBox(
       width: FlowchartLayout.nodeWidth,
@@ -143,9 +148,11 @@ class FlowchartNode extends StatelessWidget {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            side: const BorderSide(
-                              color: AppColors.divider,
-                              width: 1.5,
+                            side: BorderSide(
+                              color: isActual
+                                  ? AppColors.accent
+                                  : AppColors.divider,
+                              width: isActual ? 2 : 1.5,
                             ),
                             activeColor: AppColors.accent,
                             materialTapTargetSize:
@@ -247,40 +254,43 @@ class FlowchartNode extends StatelessWidget {
               ),
             ),
           ),
-            // Prerequisite (father) port — tap to create, drag to link existing.
-            Positioned(
-              left: (FlowchartLayout.nodeWidth / 2) - (portSize / 2),
-              top: 0,
-              child: _LinkPort(
-                tooltip: 'Tap to create prerequisite · Drag to link existing',
-                icon: Icons.arrow_upward_rounded,
-                color: isPrerequisiteLinkSource
-                    ? AppColors.tagOrange
-                    : AppColors.tagPurple,
-                onTap: onCreatePrerequisite,
-                onPanStart: onPrerequisiteLinkStart,
-                onPanUpdate: onPrerequisiteLinkUpdate,
-                onPanEnd: onPrerequisiteLinkEnd,
-                onPanCancel: onPrerequisiteLinkCancel,
-              ),
+          // Prerequisite (father) port — tap to create, drag to link existing.
+          Positioned(
+            left: (FlowchartLayout.nodeWidth / 2) - (portSize / 2),
+            top: 0,
+            child: _LinkPort(
+              tooltip: 'Tap to create prerequisite · Drag to link existing',
+              icon: Icons.arrow_upward_rounded,
+              color: isPrerequisiteLinkSource
+                  ? AppColors.tagOrange
+                  : AppColors.tagPurple,
+              onTap: onCreatePrerequisite,
+              onArm: onPrerequisiteLinkArm,
+              onPanStart: onPrerequisiteLinkStart,
+              onPanUpdate: onPrerequisiteLinkUpdate,
+              onPanEnd: onPrerequisiteLinkEnd,
+              onPanCancel: onPrerequisiteLinkCancel,
             ),
-            // Child port — tap to create, drag to link existing.
-            Positioned(
-              left: (FlowchartLayout.nodeWidth / 2) - (portSize / 2),
-              bottom: 0,
-              child: _LinkPort(
-                tooltip: 'Tap to create child · Drag to link existing',
-                icon: Icons.add,
-                color: isChildLinkSource ? AppColors.tagOrange : AppColors.accent,
-                onTap: onCreateChild,
-                onPanStart: onChildLinkStart,
-                onPanUpdate: onChildLinkUpdate,
-                onPanEnd: onChildLinkEnd,
-                onPanCancel: onChildLinkCancel,
-              ),
+          ),
+          // Child port — tap to create, drag onto a task (this card = parent).
+          Positioned(
+            left: (FlowchartLayout.nodeWidth / 2) - (portSize / 2),
+            bottom: 0,
+            child: _LinkPort(
+              tooltip:
+                  'Tap to create child · Drag onto a task to make it a child',
+              icon: Icons.add,
+              color: isChildLinkSource ? AppColors.tagOrange : AppColors.accent,
+              onTap: onCreateChild,
+              onArm: onChildLinkArm,
+              onPanStart: onChildLinkStart,
+              onPanUpdate: onChildLinkUpdate,
+              onPanEnd: onChildLinkEnd,
+              onPanCancel: onChildLinkCancel,
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -293,6 +303,7 @@ class _LinkPort extends StatefulWidget {
     required this.icon,
     required this.color,
     required this.onTap,
+    required this.onArm,
     required this.onPanStart,
     required this.onPanUpdate,
     required this.onPanEnd,
@@ -303,6 +314,8 @@ class _LinkPort extends StatefulWidget {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  /// Called on pointer down so the canvas can disable pan before drag starts.
+  final VoidCallback onArm;
   final ValueChanged<Offset> onPanStart;
   final ValueChanged<Offset> onPanUpdate;
   final ValueChanged<Offset> onPanEnd;
@@ -317,10 +330,12 @@ class _LinkPortState extends State<_LinkPort> {
 
   Offset? _pointerStart;
   bool _dragging = false;
+  bool _armed = false;
 
   void _reset() {
     _pointerStart = null;
     _dragging = false;
+    _armed = false;
   }
 
   @override
@@ -332,6 +347,8 @@ class _LinkPortState extends State<_LinkPort> {
         onPointerDown: (event) {
           _pointerStart = event.position;
           _dragging = false;
+          _armed = true;
+          widget.onArm();
         },
         onPointerMove: (event) {
           final start = _pointerStart;
@@ -346,13 +363,14 @@ class _LinkPortState extends State<_LinkPort> {
         onPointerUp: (event) {
           if (_dragging) {
             widget.onPanEnd(event.position);
-          } else if (_pointerStart != null) {
-            widget.onTap();
+          } else {
+            if (_armed) widget.onPanCancel();
+            if (_pointerStart != null) widget.onTap();
           }
           _reset();
         },
         onPointerCancel: (_) {
-          if (_dragging) widget.onPanCancel();
+          if (_armed || _dragging) widget.onPanCancel();
           _reset();
         },
         child: Container(

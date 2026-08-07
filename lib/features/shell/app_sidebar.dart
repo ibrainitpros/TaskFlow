@@ -9,6 +9,9 @@ class AppSidebar extends StatelessWidget {
     required this.selectedId,
     required this.onSelect,
     required this.onNewProject,
+    required this.onDeleteProject,
+    required this.onNewTag,
+    required this.onEditTag,
     required this.smartLists,
     required this.projects,
     required this.overview,
@@ -18,6 +21,9 @@ class AppSidebar extends StatelessWidget {
   final String selectedId;
   final ValueChanged<String> onSelect;
   final VoidCallback onNewProject;
+  final ValueChanged<NavItem> onDeleteProject;
+  final VoidCallback onNewTag;
+  final ValueChanged<NavItem> onEditTag;
   final List<NavItem> smartLists;
   final List<NavItem> projects;
   final List<NavItem> overview;
@@ -65,9 +71,13 @@ class AppSidebar extends StatelessWidget {
                       item: item,
                       selected: item.id == selectedId,
                       onTap: () => onSelect(item.id),
+                      onRequestDelete: () => onDeleteProject(item),
                     ),
                   ),
-                  _NewProjectButton(onTap: onNewProject),
+                  _SidebarActionButton(
+                    label: 'New Project',
+                    onTap: onNewProject,
+                  ),
                   const SizedBox(height: 12),
                   const _SectionLabel('Overview'),
                   ...overview.map(
@@ -84,7 +94,12 @@ class AppSidebar extends StatelessWidget {
                       item: item,
                       selected: item.id == selectedId,
                       onTap: () => onSelect(item.id),
+                      onRequestDelete: () => onEditTag(item),
                     ),
+                  ),
+                  _SidebarActionButton(
+                    label: 'New Tag',
+                    onTap: onNewTag,
                   ),
                 ],
               ),
@@ -122,11 +137,13 @@ class _NavTile extends StatelessWidget {
     required this.item,
     required this.selected,
     required this.onTap,
+    this.onRequestDelete,
   });
 
   final NavItem item;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onRequestDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +159,8 @@ class _NavTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
+          onLongPress: onRequestDelete,
+          onSecondaryTap: onRequestDelete,
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -190,9 +209,13 @@ class _NavTile extends StatelessWidget {
   }
 }
 
-class _NewProjectButton extends StatelessWidget {
-  const _NewProjectButton({required this.onTap});
+class _SidebarActionButton extends StatelessWidget {
+  const _SidebarActionButton({
+    required this.label,
+    required this.onTap,
+  });
 
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -209,7 +232,7 @@ class _NewProjectButton extends StatelessWidget {
               Icon(Icons.add, size: 18, color: AppColors.textSecondary),
               const SizedBox(width: 8),
               Text(
-                'New Project',
+                label,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500,

@@ -58,4 +58,34 @@ class ProjectRepository {
           ),
         );
   }
+
+  /// Deletes the project and all of its tasks (tags + dependencies).
+  /// Returns the deleted task ids so callers can cancel reminders.
+  Future<List<String>> deleteProject(String projectId) {
+    return _db.transaction(() async {
+      final taskRows = await (_db.select(_db.tasks)
+            ..where((t) => t.projectId.equals(projectId)))
+          .get();
+      final taskIds = taskRows.map((row) => row.id).toList();
+
+      if (taskIds.isNotEmpty) {
+        await (_db.delete(_db.taskTags)
+              ..where((t) => t.taskId.isIn(taskIds)))
+            .go();
+        await (_db.delete(_db.taskDependencies)
+              ..where(
+                (t) =>
+                    t.fromTaskId.isIn(taskIds) | t.toTaskId.isIn(taskIds),
+              ))
+            .go();
+        await (_db.delete(_db.tasks)
+              ..where((t) => t.projectId.equals(projectId)))
+            .go();
+      }
+
+      await (_db.delete(_db.projects)..where((t) => t.id.equals(projectId)))
+          .go();
+      return taskIds;
+    });
+  }
 }

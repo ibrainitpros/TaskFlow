@@ -31,6 +31,8 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
   String? _linkHoverTargetId;
   Offset? _lastGlobalPosition;
   Offset? _linkPreviewEnd;
+  /// True while a port is pressed, before drag slop — disables canvas pan.
+  bool _linkArmed = false;
   final Map<String, Offset> _dragOverrides = {};
   final _transformationController = TransformationController();
   final _viewerKey = GlobalKey();
@@ -53,7 +55,10 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
       _transformationController.value.getMaxScaleOnAxis().clamp(0.01, 10.0);
 
   bool get _interacting =>
-      _draggingTaskId != null || _linkMode != _LinkMode.none || _arranging;
+      _draggingTaskId != null ||
+      _linkMode != _LinkMode.none ||
+      _linkArmed ||
+      _arranging;
 
   Map<String, int> _fatherCounts(List<TaskDependency> deps) {
     final counts = <String, int>{};
@@ -262,6 +267,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
       _selectedTaskId = task.id;
       _lastGlobalPosition = globalPosition;
       _dragOverrides[task.id] = worldTopLeft;
+      _linkHoverTargetId = null;
     });
   }
 
@@ -271,20 +277,27 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
     if (taskId == null || last == null) return;
 
     final deltaWorld = (globalPosition - last) / _scale;
+    final scene = _globalToScene(globalPosition);
+    // Dropping this card onto another joins them: dragged card = parent.
+    final hover =
+        scene == null ? null : _hitTestTask(scene, excluding: taskId);
     setState(() {
       _lastGlobalPosition = globalPosition;
       final current = _dragOverrides[taskId];
       if (current != null) {
         _dragOverrides[taskId] = current + deltaWorld;
       }
+      _linkHoverTargetId = hover;
     });
   }
 
   Future<void> _endMove(Task task) async {
     final world = _dragOverrides[task.id];
+    final joinTargetId = _linkHoverTargetId;
     setState(() {
       _draggingTaskId = null;
       _lastGlobalPosition = null;
+      _linkHoverTargetId = null;
     });
     if (world == null) return;
 
@@ -322,6 +335,29 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
     if (mounted) {
       setState(() => _dragOverrides.remove(task.id));
     }
+
+    if (joinTargetId == null || !mounted) return;
+
+    final ok = await ref.read(taskActionsProvider).linkDependency(
+          fromTaskId: task.id,
+          toTaskId: joinTargetId,
+        );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Linked parent → child'
+              : 'Could not link (duplicate or would create a cycle)',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _armLink() {
+    if (_linkArmed) return;
+    setState(() => _linkArmed = true);
   }
 
   void _startLink(Task task, _LinkMode mode, Offset globalPosition) {
@@ -335,6 +371,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
             pos.translate(0, FlowchartNode.portInset),
           );
     setState(() {
+      _linkArmed = false;
       _linkMode = mode;
       _linkingFromId = task.id;
       _selectedTaskId = task.id;
@@ -356,8 +393,9 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
   }
 
   void _cancelLink() {
-    if (_linkMode == _LinkMode.none) return;
+    if (_linkMode == _LinkMode.none && !_linkArmed) return;
     setState(() {
+      _linkArmed = false;
       _linkMode = _LinkMode.none;
       _linkingFromId = null;
       _linkPreviewEnd = null;
@@ -368,13 +406,17 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
   Future<void> _endLink(Offset globalPosition) async {
     final fromId = _linkingFromId;
     final mode = _linkMode;
-    if (fromId == null || mode == _LinkMode.none) return;
+    if (fromId == null || mode == _LinkMode.none) {
+      _cancelLink();
+      return;
+    }
 
     final scene = _globalToScene(globalPosition) ?? _linkPreviewEnd;
     final targetId =
         scene == null ? null : _hitTestTask(scene, excluding: fromId);
 
     setState(() {
+      _linkArmed = false;
       _linkMode = _LinkMode.none;
       _linkingFromId = null;
       _linkPreviewEnd = null;
@@ -383,6 +425,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
 
     if (targetId == null || !mounted) return;
 
+    // Child port: start = parent. Prerequisite port: target = parent.
     final fatherId = mode == _LinkMode.child ? fromId : targetId;
     final childId = mode == _LinkMode.child ? targetId : fromId;
 
@@ -396,7 +439,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
       SnackBar(
         content: Text(
           ok
-              ? 'Linked prerequisite → dependent task'
+              ? 'Linked parent → child'
               : 'Could not link (duplicate or would create a cycle)',
         ),
         duration: const Duration(seconds: 2),
@@ -609,6 +652,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
         };
 
         Offset? linkStart;
+        Offset? linkEnd = _linkPreviewEnd;
         if (_linkingFromId != null) {
           final pos = positions[_linkingFromId];
           if (pos != null) {
@@ -616,6 +660,20 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
             linkStart = _linkMode == _LinkMode.prerequisite
                 ? FlowchartLayout.topAnchor(shifted)
                 : FlowchartLayout.bottomAnchor(shifted);
+          }
+        } else if (_draggingTaskId != null && _linkHoverTargetId != null) {
+          // Preview parent→child cord while dropping a card onto another.
+          final fromPos = positions[_draggingTaskId];
+          if (fromPos != null) {
+            linkStart = FlowchartLayout.bottomAnchor(
+              fromPos.translate(0, FlowchartNode.portInset),
+            );
+            final toPos = positions[_linkHoverTargetId];
+            if (toPos != null) {
+              linkEnd = FlowchartLayout.topAnchor(
+                toPos.translate(0, FlowchartNode.portInset),
+              );
+            }
           }
         }
 
@@ -657,7 +715,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                               blockedIds: blocked,
                               selectedDependencyId: _selectedDependencyId,
                               linkPreviewStart: linkStart,
-                              linkPreviewEnd: _linkPreviewEnd,
+                              linkPreviewEnd: linkEnd,
                             ),
                           ),
                         ),
@@ -699,11 +757,13 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                             },
                             onMoveUpdate: _updateMove,
                             onMoveEnd: () => _endMove(task),
+                            onChildLinkArm: _armLink,
                             onChildLinkStart: (global) =>
                                 _startLink(task, _LinkMode.child, global),
                             onChildLinkUpdate: _updateLink,
                             onChildLinkEnd: _endLink,
                             onChildLinkCancel: _cancelLink,
+                            onPrerequisiteLinkArm: _armLink,
                             onPrerequisiteLinkStart: (global) => _startLink(
                               task,
                               _LinkMode.prerequisite,
@@ -772,7 +832,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                             vertical: 8,
                           ),
                           child: Text(
-                            'Tap ↑ / + to add tasks · Drag ports to link · Tap a joining line to reverse or delete · Blocked until prerequisites are done',
+                            'Drag a card onto another to join (dragged = parent) · Tap ↑ / + to add · Drag ports to link · Tap a line to reverse or delete',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: AppColors.textSecondary,

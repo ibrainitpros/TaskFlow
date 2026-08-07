@@ -28,14 +28,39 @@ class TaskRepository {
         .toList();
   }
 
+  /// Re-maps tasks whenever the task list or tag links change.
+  Stream<List<Task>> _watchMappedTasks(Stream<List<TaskRow>> taskRows) {
+    return Stream<List<TaskRow>>.multi((multi) {
+      List<TaskRow>? latestRows;
+
+      void emitIfReady() {
+        final rows = latestRows;
+        if (rows != null) multi.add(rows);
+      }
+
+      final tasksSub = taskRows.listen((rows) {
+        latestRows = rows;
+        emitIfReady();
+      });
+      final tagLinksSub = _db.select(_db.taskTags).watch().listen((_) {
+        emitIfReady();
+      });
+
+      multi.onCancel = () async {
+        await tasksSub.cancel();
+        await tagLinksSub.cancel();
+      };
+    }).asyncMap(_mapTasks);
+  }
+
   Stream<List<Task>> watchAll() {
-    return _db.select(_db.tasks).watch().asyncMap(_mapTasks);
+    return _watchMappedTasks(_db.select(_db.tasks).watch());
   }
 
   Stream<List<Task>> watchByProject(String projectId) {
     final query = _db.select(_db.tasks)
       ..where((t) => t.projectId.equals(projectId));
-    return query.watch().asyncMap(_mapTasks);
+    return _watchMappedTasks(query.watch());
   }
 
   Future<List<Task>> getAll() async {
@@ -296,35 +321,40 @@ class TaskRepository {
   static String _newId([String prefix = 'task']) => '$prefix-${_uuid.v4()}';
 
   Future<void> upsert(Task task) async {
-    await _db.into(_db.tasks).insertOnConflictUpdate(
-          TasksCompanion.insert(
-            id: task.id,
-            projectId: task.projectId,
-            title: task.title,
-            notes: Value(task.notes),
-            isCompleted: Value(task.isCompleted),
-            dueAt: Value(task.dueAt),
-            delegate: Value(task.delegate),
-            location: Value(task.location),
-            latitude: Value(task.latitude),
-            longitude: Value(task.longitude),
-            locationNotified: Value(task.locationNotified),
-            colorValue: Value(task.colorValue),
-            positionX: Value(task.positionX),
-            positionY: Value(task.positionY),
-            createdAt: Value(task.createdAt),
-            updatedAt: Value(task.updatedAt),
-          ),
-        );
-
-    await (_db.delete(_db.taskTags)
-          ..where((t) => t.taskId.equals(task.id)))
-        .go();
-    for (final tagId in task.tagIds) {
-      await _db.into(_db.taskTags).insert(
-            TaskTagsCompanion.insert(taskId: task.id, tagId: tagId),
+    // Write task row + tag links in one transaction so watchers never see a
+    // task update before its tags are committed (which looked like delayed
+    // tag application).
+    await _db.transaction(() async {
+      await _db.into(_db.tasks).insertOnConflictUpdate(
+            TasksCompanion.insert(
+              id: task.id,
+              projectId: task.projectId,
+              title: task.title,
+              notes: Value(task.notes),
+              isCompleted: Value(task.isCompleted),
+              dueAt: Value(task.dueAt),
+              delegate: Value(task.delegate),
+              location: Value(task.location),
+              latitude: Value(task.latitude),
+              longitude: Value(task.longitude),
+              locationNotified: Value(task.locationNotified),
+              colorValue: Value(task.colorValue),
+              positionX: Value(task.positionX),
+              positionY: Value(task.positionY),
+              createdAt: Value(task.createdAt),
+              updatedAt: Value(task.updatedAt),
+            ),
           );
-    }
+
+      await (_db.delete(_db.taskTags)
+            ..where((t) => t.taskId.equals(task.id)))
+          .go();
+      for (final tagId in task.tagIds) {
+        await _db.into(_db.taskTags).insert(
+              TaskTagsCompanion.insert(taskId: task.id, tagId: tagId),
+            );
+      }
+    });
   }
 
   Future<void> upsertDependency(TaskDependency dependency) async {

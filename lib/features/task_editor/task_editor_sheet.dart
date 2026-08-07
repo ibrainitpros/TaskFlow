@@ -7,6 +7,8 @@ import '../../core/utils/due_date_format.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../data/seed/seed_data.dart';
+import '../shell/delete_tag_dialog.dart';
+import '../shell/tag_editor_dialog.dart';
 
 Future<void> showTaskEditor(
   BuildContext context, {
@@ -238,6 +240,52 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  Future<void> _createTag() async {
+    final result = await showCreateTagDialog(context);
+    if (result == null || result.delete || !mounted) return;
+    final tag = await ref.read(tagActionsProvider).createTag(
+          name: result.name,
+          colorValue: result.colorValue,
+        );
+    if (!mounted) return;
+    setState(() {
+      if (!_tagIds.contains(tag.id)) {
+        _tagIds = [..._tagIds, tag.id];
+      }
+    });
+  }
+
+  Future<void> _editTag(Tag tag) async {
+    final result = await showEditTagDialog(context, tag: tag);
+    if (result == null || !mounted) return;
+
+    if (result.delete) {
+      final counts = ref.read(navCountsProvider).value;
+      final taskCount = counts?.byTag[tag.id] ?? 0;
+      final confirmed = await confirmDeleteTag(
+        context,
+        tagName: tag.name,
+        taskCount: taskCount,
+      );
+      if (!confirmed || !mounted) return;
+      await ref.read(tagActionsProvider).deleteTag(tag.id);
+      if (!mounted) return;
+      setState(() {
+        _tagIds = _tagIds.where((id) => id != tag.id).toList();
+      });
+      return;
+    }
+
+    await ref.read(tagActionsProvider).updateTag(
+          Tag(
+            id: tag.id,
+            name: result.name,
+            colorValue: result.colorValue,
+            sortOrder: tag.sortOrder,
+          ),
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final projects = ref.watch(projectsProvider).value ?? const [];
@@ -279,7 +327,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     ),
                   ),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Checkbox(
                         value: _isCompleted,
@@ -295,6 +343,15 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                         ),
                         activeColor: AppColors.accent,
                       ),
+                      if (isBlocked && !_isCompleted)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 6),
+                          child: Icon(
+                            Icons.lock_outline,
+                            size: 18,
+                            color: AppColors.tagOrange,
+                          ),
+                        ),
                       Expanded(
                         child: TextField(
                           controller: _titleController,
@@ -378,28 +435,39 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     runSpacing: 8,
                     children: [
                       for (final tag in tags)
-                        FilterChip(
-                          label: Text(tag.name),
-                          selected: _tagIds.contains(tag.id),
-                          onSelected: (selected) {
-                            setState(() {
-                              if (selected) {
-                                _tagIds = [..._tagIds, tag.id];
-                              } else {
-                                _tagIds = _tagIds.where((id) => id != tag.id).toList();
-                              }
-                            });
-                          },
-                          avatar: CircleAvatar(
-                            backgroundColor: Color(tag.colorValue),
-                            radius: 6,
+                        GestureDetector(
+                          onLongPress: () => _editTag(tag),
+                          child: FilterChip(
+                            label: Text(tag.name),
+                            selected: _tagIds.contains(tag.id),
+                            onSelected: (selected) {
+                              setState(() {
+                                if (selected) {
+                                  _tagIds = [..._tagIds, tag.id];
+                                } else {
+                                  _tagIds =
+                                      _tagIds.where((id) => id != tag.id).toList();
+                                }
+                              });
+                            },
+                            avatar: CircleAvatar(
+                              backgroundColor: Color(tag.colorValue),
+                              radius: 6,
+                            ),
+                            selectedColor:
+                                Color(tag.colorValue).withValues(alpha: 0.25),
+                            checkmarkColor: Color(tag.colorValue),
+                            backgroundColor: AppColors.canvas,
+                            side: BorderSide.none,
                           ),
-                          selectedColor:
-                              Color(tag.colorValue).withValues(alpha: 0.25),
-                          checkmarkColor: Color(tag.colorValue),
-                          backgroundColor: AppColors.canvas,
-                          side: BorderSide.none,
                         ),
+                      ActionChip(
+                        label: const Text('New tag'),
+                        avatar: const Icon(Icons.add, size: 16),
+                        onPressed: _createTag,
+                        backgroundColor: AppColors.canvas,
+                        side: BorderSide.none,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),

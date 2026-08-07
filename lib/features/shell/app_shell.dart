@@ -11,9 +11,12 @@ import '../list/task_list_view.dart';
 import '../task_editor/project_context.dart';
 import '../task_editor/task_editor_sheet.dart';
 import 'app_sidebar.dart';
+import 'delete_project_dialog.dart';
+import 'delete_tag_dialog.dart';
 import 'new_project_dialog.dart';
 import 'shell_header.dart';
 import 'shell_state.dart';
+import 'tag_editor_dialog.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({super.key});
@@ -39,6 +42,78 @@ class AppShell extends ConsumerWidget {
         await ref.read(projectActionsProvider).createProject(name: name);
     if (!context.mounted) return;
     ref.read(shellProvider.notifier).selectNav(project.id);
+  }
+
+  Future<void> _deleteProject(
+    BuildContext context,
+    WidgetRef ref,
+    NavItem project,
+  ) async {
+    final confirmed = await confirmDeleteProject(
+      context,
+      projectName: project.label,
+      taskCount: project.count ?? 0,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    final wasSelected =
+        ref.read(shellProvider).selectedNavId == project.id;
+    await ref.read(projectActionsProvider).deleteProject(project.id);
+    if (!context.mounted) return;
+    if (wasSelected) {
+      ref.read(shellProvider.notifier).selectNav('actual');
+    }
+  }
+
+  Future<void> _createTag(BuildContext context, WidgetRef ref) async {
+    final result = await showCreateTagDialog(context);
+    if (result == null || result.delete || !context.mounted) return;
+    final tag = await ref.read(tagActionsProvider).createTag(
+          name: result.name,
+          colorValue: result.colorValue,
+        );
+    if (!context.mounted) return;
+    ref.read(shellProvider.notifier).selectNav(tag.id);
+  }
+
+  Future<void> _editTag(
+    BuildContext context,
+    WidgetRef ref,
+    NavItem tagItem,
+  ) async {
+    final tags = ref.read(tagsProvider).value ?? const [];
+    final matches = tags.where((t) => t.id == tagItem.id);
+    if (matches.isEmpty) return;
+    final tag = matches.first;
+
+    final result = await showEditTagDialog(context, tag: tag);
+    if (result == null || !context.mounted) return;
+
+    if (result.delete) {
+      final confirmed = await confirmDeleteTag(
+        context,
+        tagName: tag.name,
+        taskCount: tagItem.count ?? 0,
+      );
+      if (!confirmed || !context.mounted) return;
+      final wasSelected =
+          ref.read(shellProvider).selectedNavId == tag.id;
+      await ref.read(tagActionsProvider).deleteTag(tag.id);
+      if (!context.mounted) return;
+      if (wasSelected) {
+        ref.read(shellProvider.notifier).selectNav('actual');
+      }
+      return;
+    }
+
+    await ref.read(tagActionsProvider).updateTag(
+          Tag(
+            id: tag.id,
+            name: result.name,
+            colorValue: result.colorValue,
+            sortOrder: tag.sortOrder,
+          ),
+        );
   }
 
   @override
@@ -74,6 +149,9 @@ class AppShell extends ConsumerWidget {
         ref.read(shellProvider.notifier).selectNav(id);
       },
       onNewProject: () => _createProject(context, ref),
+      onDeleteProject: (item) => _deleteProject(context, ref, item),
+      onNewTag: () => _createTag(context, ref),
+      onEditTag: (item) => _editTag(context, ref, item),
     );
 
     final shareAction = shell.viewMode == ContentViewMode.flowchart
@@ -144,6 +222,18 @@ class AppShell extends ConsumerWidget {
           onNewProject: () {
             Navigator.of(context).pop();
             _createProject(context, ref);
+          },
+          onDeleteProject: (item) async {
+            Navigator.of(context).pop();
+            await _deleteProject(context, ref, item);
+          },
+          onNewTag: () {
+            Navigator.of(context).pop();
+            _createTag(context, ref);
+          },
+          onEditTag: (item) async {
+            Navigator.of(context).pop();
+            await _editTag(context, ref, item);
           },
         ),
       ),

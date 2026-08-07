@@ -114,16 +114,55 @@ final blockedTaskIdsProvider = Provider<Set<String>>((ref) {
 });
 
 final projectActionsProvider = Provider<ProjectActions>((ref) {
-  return ProjectActions(repository: ref.watch(projectRepositoryProvider));
+  return ProjectActions(
+    repository: ref.watch(projectRepositoryProvider),
+    reminders: ref.watch(taskReminderProvider),
+  );
 });
 
 class ProjectActions {
-  ProjectActions({required this.repository});
+  ProjectActions({
+    required this.repository,
+    required this.reminders,
+  });
 
   final ProjectRepository repository;
+  final TaskReminderService reminders;
 
   Future<Project> createProject({required String name}) {
     return repository.createProject(name: name);
+  }
+
+  Future<void> deleteProject(String projectId) async {
+    final taskIds = await repository.deleteProject(projectId);
+    for (final taskId in taskIds) {
+      await reminders.cancelTask(taskId);
+    }
+  }
+}
+
+final tagActionsProvider = Provider<TagActions>((ref) {
+  return TagActions(repository: ref.watch(tagRepositoryProvider));
+});
+
+class TagActions {
+  TagActions({required this.repository});
+
+  final TagRepository repository;
+
+  Future<Tag> createTag({
+    required String name,
+    required int colorValue,
+  }) {
+    return repository.createTag(name: name, colorValue: colorValue);
+  }
+
+  Future<void> updateTag(Tag tag) {
+    return repository.upsert(tag);
+  }
+
+  Future<void> deleteTag(String tagId) {
+    return repository.deleteTag(tagId);
   }
 }
 

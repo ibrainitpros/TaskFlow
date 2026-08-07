@@ -18,7 +18,7 @@ flutter run
 | Framework | Flutter (stable) + Dart |
 | State | Riverpod (`flutter_riverpod`) |
 | Routing | `go_router` |
-| Local DB | Drift + SQLite (`drift`, `sqlite3_flutter_libs`) |
+| Local DB | Drift + SQLite (`drift`, `sqlite3`) |
 | Fonts | Google Fonts Inter |
 
 ## Project layout

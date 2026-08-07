@@ -41,6 +41,8 @@ class TaskRow extends StatelessWidget {
               task.isCompleted ? TextDecoration.lineThrough : null,
           fontWeight: FontWeight.w500,
         );
+    final isActual = !isBlocked && !task.isCompleted;
+    final canToggle = !isBlocked || task.isCompleted;
 
     final row = Material(
       color: highlight,
@@ -61,7 +63,7 @@ class TaskRow extends StatelessWidget {
                 height: 28,
                 child: Checkbox(
                   value: task.isCompleted,
-                  onChanged: (!isBlocked || task.isCompleted)
+                  onChanged: canToggle
                       ? (value) {
                           if (value != null) onToggleCompleted(value);
                         }
@@ -69,9 +71,9 @@ class TaskRow extends StatelessWidget {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  side: const BorderSide(
-                    color: AppColors.divider,
-                    width: 1.5,
+                  side: BorderSide(
+                    color: isActual ? AppColors.accent : AppColors.divider,
+                    width: isActual ? 2 : 1.5,
                   ),
                   activeColor: AppColors.accent,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -90,6 +92,14 @@ class TaskRow extends StatelessWidget {
                         style: titleStyle,
                       ),
                     ),
+                    if (isBlocked && !task.isCompleted) ...[
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.lock_outline,
+                        size: 14,
+                        color: AppColors.tagOrange,
+                      ),
+                    ],
                     if (dueLabel != null) ...[
                       const SizedBox(width: 12),
                       Text(
