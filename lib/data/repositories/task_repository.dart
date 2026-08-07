@@ -162,15 +162,42 @@ class TaskRepository {
     );
   }
 
-  Future<void> setCompleted(String taskId, bool isCompleted) async {
+  /// Batch-update stored flowchart coordinates.
+  Future<void> updatePositions(
+    Map<String, ({double positionX, double positionY})> positions,
+  ) async {
+    if (positions.isEmpty) return;
+    final now = DateTime.now();
+    for (final entry in positions.entries) {
+      final existing = await getById(entry.key);
+      if (existing == null) continue;
+      await upsert(
+        existing.copyWith(
+          positionX: entry.value.positionX,
+          positionY: entry.value.positionY,
+          updatedAt: now,
+        ),
+      );
+    }
+  }
+
+  /// Returns false when marking complete while unfinished prerequisites exist.
+  Future<bool> setCompleted(String taskId, bool isCompleted) async {
     final existing = await getById(taskId);
-    if (existing == null) return;
+    if (existing == null) return false;
+
+    if (isCompleted && !existing.isCompleted) {
+      final blocked = await blockedTaskIds();
+      if (blocked.contains(taskId)) return false;
+    }
+
     await upsert(
       existing.copyWith(
         isCompleted: isCompleted,
         updatedAt: DateTime.now(),
       ),
     );
+    return true;
   }
 
   Future<Task> createTask({
@@ -231,6 +258,29 @@ class TaskRepository {
       ),
     );
     return child;
+  }
+
+  /// Creates a prerequisite (father) task and links [father] → [child].
+  Future<Task> createPrerequisiteTask({
+    required Task child,
+    String title = 'New task',
+  }) async {
+    final father = await createTask(
+      projectId: child.projectId,
+      title: title,
+      positionX: child.positionX,
+      positionY: (child.positionY - 130).clamp(0.0, 5000.0),
+      tagIds: child.tagIds,
+      colorValue: child.colorValue,
+    );
+    await upsertDependency(
+      TaskDependency(
+        id: _newId('dep'),
+        fromTaskId: father.id,
+        toTaskId: child.id,
+      ),
+    );
+    return father;
   }
 
   Future<void> deleteTask(String taskId) async {
@@ -326,5 +376,60 @@ class TaskRepository {
                 t.fromTaskId.equals(fromTaskId) & t.toTaskId.equals(toTaskId),
           ))
         .go();
+  }
+
+  /// Reverses father→child to child→father and swaps their stored positions.
+  /// Returns false if the edge is missing or reversing would create a cycle.
+  Future<bool> reverseDependency({
+    required String fromTaskId,
+    required String toTaskId,
+  }) async {
+    final deps = await getDependencies();
+    final matched = deps.where(
+      (d) => d.fromTaskId == fromTaskId && d.toTaskId == toTaskId,
+    );
+    if (matched.isEmpty) return false;
+
+    final without = [
+      for (final dep in deps)
+        if (!(dep.fromTaskId == fromTaskId && dep.toTaskId == toTaskId)) dep,
+    ];
+    if (DependencyGraph.alreadyLinked(
+          fromId: toTaskId,
+          toId: fromTaskId,
+          dependencies: without,
+        ) ||
+        DependencyGraph.wouldCreateCycle(
+          fromId: toTaskId,
+          toId: fromTaskId,
+          dependencies: without,
+        )) {
+      return false;
+    }
+
+    await unlinkDependency(fromTaskId: fromTaskId, toTaskId: toTaskId);
+    await upsertDependency(
+      TaskDependency(
+        id: _newId('dep'),
+        fromTaskId: toTaskId,
+        toTaskId: fromTaskId,
+      ),
+    );
+
+    final father = await getById(fromTaskId);
+    final child = await getById(toTaskId);
+    if (father != null && child != null) {
+      await updatePositions({
+        fromTaskId: (
+          positionX: child.positionX,
+          positionY: child.positionY,
+        ),
+        toTaskId: (
+          positionX: father.positionX,
+          positionY: father.positionY,
+        ),
+      });
+    }
+    return true;
   }
 }

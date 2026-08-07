@@ -240,8 +240,12 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final projects = ref.watch(projectsProvider).valueOrNull ?? const [];
-    final tags = ref.watch(tagsProvider).valueOrNull ?? const [];
+    final projects = ref.watch(projectsProvider).value ?? const [];
+    final tags = ref.watch(tagsProvider).value ?? const [];
+    final blocked = ref.watch(blockedTaskIdsProvider);
+    final isBlocked =
+        widget.task != null && blocked.contains(widget.task!.id);
+    final canComplete = !_isNew && (!isBlocked || _isCompleted);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Padding(
@@ -279,11 +283,13 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                     children: [
                       Checkbox(
                         value: _isCompleted,
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _isCompleted = value);
-                          }
-                        },
+                        onChanged: canComplete
+                            ? (value) {
+                                if (value != null) {
+                                  setState(() => _isCompleted = value);
+                                }
+                              }
+                            : null,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -307,7 +313,7 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                         IconButton(
                           tooltip: 'Delete',
                           onPressed: _delete,
-                          icon: const Icon(Icons.settings_outlined, size: 20),
+                          icon: const Icon(Icons.delete_outline, size: 20),
                           color: AppColors.textSecondary,
                         ),
                     ],
@@ -485,7 +491,18 @@ class _TaskEditorSheetState extends ConsumerState<TaskEditorSheet> {
                       ],
                     ],
                   ),
-                  if (!_isNew)
+                  if (isBlocked && !_isCompleted)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Complete all prerequisite tasks before marking this done',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: AppColors.tagOrange,
+                            ),
+                      ),
+                    ),
+                  if (!_isNew && !isBlocked)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(

@@ -26,8 +26,9 @@ class ShellState {
   }
 }
 
-class ShellNotifier extends StateNotifier<ShellState> {
-  ShellNotifier() : super(const ShellState());
+class ShellNotifier extends Notifier<ShellState> {
+  @override
+  ShellState build() => const ShellState();
 
   void selectNav(String id) {
     state = state.copyWith(selectedNavId: id);
@@ -42,6 +43,6 @@ class ShellNotifier extends StateNotifier<ShellState> {
   }
 }
 
-final shellProvider = StateNotifierProvider<ShellNotifier, ShellState>((ref) {
-  return ShellNotifier();
-});
+final shellProvider = NotifierProvider<ShellNotifier, ShellState>(
+  ShellNotifier.new,
+);

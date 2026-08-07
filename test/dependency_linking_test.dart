@@ -89,4 +89,60 @@ void main() {
     // gps blocked while fleece incomplete
     expect(blocked.contains('sv-gps'), isTrue);
   });
+
+  test('reverseDependency swaps direction and positions', () async {
+    final db = AppDatabase.forTesting(openMemoryConnection());
+    addTearDown(db.close);
+    await SeedData(db).seed();
+    final repo = TaskRepository(db);
+
+    final beforeFather = (await repo.getById('sv-large-bag'))!;
+    final beforeChild = (await repo.getById('sv-fleece'))!;
+
+    final ok = await repo.reverseDependency(
+      fromTaskId: 'sv-large-bag',
+      toTaskId: 'sv-fleece',
+    );
+    expect(ok, isTrue);
+
+    final deps = await repo.getDependencies();
+    expect(
+      deps.any(
+        (d) => d.fromTaskId == 'sv-large-bag' && d.toTaskId == 'sv-fleece',
+      ),
+      isFalse,
+    );
+    expect(
+      deps.any(
+        (d) => d.fromTaskId == 'sv-fleece' && d.toTaskId == 'sv-large-bag',
+      ),
+      isTrue,
+    );
+
+    final afterFormerFather = (await repo.getById('sv-large-bag'))!;
+    final afterFormerChild = (await repo.getById('sv-fleece'))!;
+    expect(afterFormerFather.positionX, beforeChild.positionX);
+    expect(afterFormerFather.positionY, beforeChild.positionY);
+    expect(afterFormerChild.positionX, beforeFather.positionX);
+    expect(afterFormerChild.positionY, beforeFather.positionY);
+  });
+
+  test('unlinkDependency removes the edge', () async {
+    final db = AppDatabase.forTesting(openMemoryConnection());
+    addTearDown(db.close);
+    await SeedData(db).seed();
+    final repo = TaskRepository(db);
+
+    await repo.unlinkDependency(
+      fromTaskId: 'sv-large-bag',
+      toTaskId: 'sv-fleece',
+    );
+    final deps = await repo.getDependencies();
+    expect(
+      deps.any(
+        (d) => d.fromTaskId == 'sv-large-bag' && d.toTaskId == 'sv-fleece',
+      ),
+      isFalse,
+    );
+  });
 }

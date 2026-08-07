@@ -8,6 +8,7 @@ class AppSidebar extends StatelessWidget {
     super.key,
     required this.selectedId,
     required this.onSelect,
+    required this.onNewProject,
     required this.smartLists,
     required this.projects,
     required this.overview,
@@ -16,6 +17,7 @@ class AppSidebar extends StatelessWidget {
 
   final String selectedId;
   final ValueChanged<String> onSelect;
+  final VoidCallback onNewProject;
   final List<NavItem> smartLists;
   final List<NavItem> projects;
   final List<NavItem> overview;
@@ -65,7 +67,7 @@ class AppSidebar extends StatelessWidget {
                       onTap: () => onSelect(item.id),
                     ),
                   ),
-                  _NewProjectButton(onTap: () {}),
+                  _NewProjectButton(onTap: onNewProject),
                   const SizedBox(height: 12),
                   const _SectionLabel('Overview'),
                   ...overview.map(

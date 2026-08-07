@@ -48,6 +48,59 @@ void main() {
     );
   });
 
+  test('createPrerequisiteTask links father to child', () async {
+    final child =
+        (await repo.getAll()).firstWhere((t) => t.id == 'sv-take-vacation');
+    final father = await repo.createPrerequisiteTask(
+      child: child,
+      title: 'Get bread',
+    );
+    final deps = await repo.getDependencies();
+
+    expect(father.projectId, child.projectId);
+    expect(
+      deps.any((d) => d.fromTaskId == father.id && d.toTaskId == child.id),
+      isTrue,
+    );
+  });
+
+  test('setCompleted rejects blocked child until fathers are done', () async {
+    final child = await repo.createTask(
+      projectId: SeedIds.houseParty,
+      title: 'Make sandwich',
+    );
+    final bread = await repo.createPrerequisiteTask(
+      child: child,
+      title: 'Get bread',
+    );
+    await repo.createPrerequisiteTask(
+      child: child,
+      title: 'Get cheese',
+    );
+
+    final blocked = await repo.blockedTaskIds();
+    expect(blocked.contains(child.id), isTrue);
+
+    final rejected = await repo.setCompleted(child.id, true);
+    expect(rejected, isFalse);
+    expect((await repo.getById(child.id))!.isCompleted, isFalse);
+
+    await repo.setCompleted(bread.id, true);
+    final stillBlocked = await repo.blockedTaskIds();
+    expect(stillBlocked.contains(child.id), isTrue);
+
+    final cheese = (await repo.getDependencies())
+        .firstWhere(
+          (d) => d.toTaskId == child.id && d.fromTaskId != bread.id,
+        )
+        .fromTaskId;
+    await repo.setCompleted(cheese, true);
+
+    final ok = await repo.setCompleted(child.id, true);
+    expect(ok, isTrue);
+    expect((await repo.getById(child.id))!.isCompleted, isTrue);
+  });
+
   test('deleteTask removes task and its dependencies', () async {
     final parent = (await repo.getById('pm-script'))!;
     final child = await repo.createDependentTask(

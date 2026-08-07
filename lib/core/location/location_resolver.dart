@@ -19,11 +19,17 @@ class NoopLocationResolver implements LocationResolver {
 
 /// Uses demo coordinates for known seed places, then platform geocoding.
 class AppLocationResolver implements LocationResolver {
+  AppLocationResolver({Geocoding? geocoding}) : _geocoding = geocoding;
+
   static const demoPlaces = <String, GeoPoint>{
     'local store': GeoPoint(37.7749, -122.4194),
     'grocery store': GeoPoint(37.7849, -122.4094),
     'party store': GeoPoint(37.7699, -122.4469),
   };
+
+  Geocoding? _geocoding;
+
+  Geocoding get _platformGeocoding => _geocoding ??= Geocoding();
 
   @override
   Future<GeoPoint?> resolve(String query) async {
@@ -34,7 +40,7 @@ class AppLocationResolver implements LocationResolver {
     if (demo != null) return demo;
 
     try {
-      final results = await locationFromAddress(trimmed);
+      final results = await _platformGeocoding.locationFromAddress(trimmed);
       if (results.isEmpty) return null;
       final first = results.first;
       return GeoPoint(first.latitude, first.longitude);

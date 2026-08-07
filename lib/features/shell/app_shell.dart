@@ -11,6 +11,7 @@ import '../list/task_list_view.dart';
 import '../task_editor/project_context.dart';
 import '../task_editor/task_editor_sheet.dart';
 import 'app_sidebar.dart';
+import 'new_project_dialog.dart';
 import 'shell_header.dart';
 import 'shell_state.dart';
 
@@ -21,7 +22,7 @@ class AppShell extends ConsumerWidget {
 
   void _openCreate(BuildContext context, WidgetRef ref) {
     final shell = ref.read(shellProvider);
-    final projects = ref.read(projectsProvider).valueOrNull ?? const [];
+    final projects = ref.read(projectsProvider).value ?? const [];
     showTaskEditor(
       context,
       preferredProjectId: preferredProjectId(
@@ -31,15 +32,24 @@ class AppShell extends ConsumerWidget {
     );
   }
 
+  Future<void> _createProject(BuildContext context, WidgetRef ref) async {
+    final name = await showNewProjectDialog(context);
+    if (name == null || !context.mounted) return;
+    final project =
+        await ref.read(projectActionsProvider).createProject(name: name);
+    if (!context.mounted) return;
+    ref.read(shellProvider.notifier).selectNav(project.id);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shell = ref.watch(shellProvider);
     final ready = ref.watch(databaseReadyProvider);
     ref.watch(remindersReadyProvider);
     ref.watch(locationMonitorReadyProvider);
-    final projects = ref.watch(projectsProvider).valueOrNull ?? const [];
-    final tags = ref.watch(tagsProvider).valueOrNull ?? const [];
-    final counts = ref.watch(navCountsProvider).valueOrNull ?? const NavCounts();
+    final projects = ref.watch(projectsProvider).value ?? const [];
+    final tags = ref.watch(tagsProvider).value ?? const [];
+    final counts = ref.watch(navCountsProvider).value ?? const NavCounts();
 
     final smartLists = ShellNav.smartListsWithCounts(counts);
     final projectItems = ShellNav.projectsFrom(projects, counts);
@@ -63,7 +73,12 @@ class AppShell extends ConsumerWidget {
       onSelect: (id) {
         ref.read(shellProvider.notifier).selectNav(id);
       },
+      onNewProject: () => _createProject(context, ref),
     );
+
+    final shareAction = shell.viewMode == ContentViewMode.flowchart
+        ? () => shareCurrentFlowchart(context, ref)
+        : null;
 
     final body = Column(
       children: [
@@ -71,6 +86,7 @@ class AppShell extends ConsumerWidget {
           navItem: navItem,
           viewMode: shell.viewMode,
           showCompleted: shell.showCompleted,
+          compact: !isWide,
           onViewModeChanged: (mode) {
             ref.read(shellProvider.notifier).setViewMode(mode);
           },
@@ -78,9 +94,7 @@ class AppShell extends ConsumerWidget {
             ref.read(shellProvider.notifier).toggleShowCompleted(value);
           },
           onAddPressed: () => _openCreate(context, ref),
-          onSharePressed: shell.viewMode == ContentViewMode.flowchart
-              ? () => shareCurrentFlowchart(context, ref)
-              : null,
+          onSharePressed: shareAction,
         ),
         Expanded(
           child: ready.when(
@@ -127,13 +141,24 @@ class AppShell extends ConsumerWidget {
             ref.read(shellProvider.notifier).selectNav(id);
             Navigator.of(context).pop();
           },
+          onNewProject: () {
+            Navigator.of(context).pop();
+            _createProject(context, ref);
+          },
         ),
       ),
       appBar: AppBar(
         title: Text(navItem.label),
         actions: [
+          if (shareAction != null)
+            IconButton(
+              onPressed: shareAction,
+              tooltip: 'Share flowchart',
+              icon: const Icon(Icons.ios_share_outlined),
+            ),
           IconButton(
             onPressed: () => _openCreate(context, ref),
+            tooltip: 'Add task',
             icon: const Icon(Icons.add),
           ),
         ],

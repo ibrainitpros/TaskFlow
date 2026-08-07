@@ -98,8 +98,8 @@ final navCountsProvider = FutureProvider<NavCounts>((ref) async {
 });
 
 final blockedTaskIdsProvider = Provider<Set<String>>((ref) {
-  final tasks = ref.watch(tasksProvider).valueOrNull ?? const [];
-  final deps = ref.watch(dependenciesProvider).valueOrNull ?? const [];
+  final tasks = ref.watch(tasksProvider).value ?? const [];
+  final deps = ref.watch(dependenciesProvider).value ?? const [];
   final incomplete = {
     for (final t in tasks)
       if (!t.isCompleted) t.id,
@@ -112,6 +112,20 @@ final blockedTaskIdsProvider = Provider<Set<String>>((ref) {
   }
   return blocked;
 });
+
+final projectActionsProvider = Provider<ProjectActions>((ref) {
+  return ProjectActions(repository: ref.watch(projectRepositoryProvider));
+});
+
+class ProjectActions {
+  ProjectActions({required this.repository});
+
+  final ProjectRepository repository;
+
+  Future<Project> createProject({required String name}) {
+    return repository.createProject(name: name);
+  }
+}
 
 final taskActionsProvider = Provider<TaskActions>((ref) {
   return TaskActions(
@@ -161,14 +175,18 @@ class TaskActions {
     );
   }
 
-  Future<void> setCompleted(String taskId, bool isCompleted) async {
-    await repository.setCompleted(taskId, isCompleted);
+  /// Returns false when completion is blocked by unfinished prerequisites.
+  Future<bool> setCompleted(String taskId, bool isCompleted) async {
+    final ok = await repository.setCompleted(taskId, isCompleted);
+    if (!ok) return false;
+
     final task = await repository.getById(taskId);
     if (task != null) {
       await reminders.syncTask(task);
     } else {
       await reminders.cancelTask(taskId);
     }
+    return true;
   }
 
   Future<void> saveTask(Task task) async {
@@ -219,6 +237,18 @@ class TaskActions {
     return child;
   }
 
+  Future<Task> createPrerequisiteTask({
+    required Task child,
+    String title = 'New task',
+  }) async {
+    final father = await repository.createPrerequisiteTask(
+      child: child,
+      title: title,
+    );
+    await reminders.syncTask(father);
+    return father;
+  }
+
   Future<void> deleteTask(String taskId) async {
     await repository.deleteTask(taskId);
     await reminders.cancelTask(taskId);
@@ -234,6 +264,12 @@ class TaskActions {
       positionX: positionX,
       positionY: positionY,
     );
+  }
+
+  Future<void> updatePositions(
+    Map<String, ({double positionX, double positionY})> positions,
+  ) {
+    return repository.updatePositions(positions);
   }
 
   /// Father → child dependency. Child cannot be focused until father is done.
@@ -252,6 +288,16 @@ class TaskActions {
     required String toTaskId,
   }) {
     return repository.unlinkDependency(
+      fromTaskId: fromTaskId,
+      toTaskId: toTaskId,
+    );
+  }
+
+  Future<bool> reverseDependency({
+    required String fromTaskId,
+    required String toTaskId,
+  }) {
+    return repository.reverseDependency(
       fromTaskId: fromTaskId,
       toTaskId: toTaskId,
     );

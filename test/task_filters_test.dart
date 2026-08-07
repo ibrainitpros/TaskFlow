@@ -107,4 +107,73 @@ void main() {
     );
     expect(result.any((t) => t.id == 'g'), isFalse);
   });
+
+  test('sortParentsFirst puts prerequisites above children', () {
+    final linked = [
+      task(id: 'child', title: 'Make sandwich'),
+      task(id: 'bread', title: 'Get bread'),
+      task(id: 'cheese', title: 'Get cheese'),
+      task(id: 'jam', title: 'Get jam'),
+    ];
+    const deps = [
+      TaskDependency(id: 'd1', fromTaskId: 'bread', toTaskId: 'child'),
+      TaskDependency(id: 'd2', fromTaskId: 'cheese', toTaskId: 'child'),
+      TaskDependency(id: 'd3', fromTaskId: 'jam', toTaskId: 'child'),
+    ];
+
+    final ordered = TaskFilters.sortParentsFirst(
+      tasks: linked,
+      dependencies: deps,
+      blockedIds: {'child'},
+    );
+    final ids = ordered.map((t) => t.id).toList();
+
+    expect(ids.last, 'child');
+    expect(ids.indexOf('bread'), lessThan(ids.indexOf('child')));
+    expect(ids.indexOf('cheese'), lessThan(ids.indexOf('child')));
+    expect(ids.indexOf('jam'), lessThan(ids.indexOf('child')));
+  });
+
+  test('Actual (unblocked) tasks stay above blocked children', () {
+    final linked = [
+      task(id: 'mid', title: 'Mid blocked child'),
+      task(id: 'root', title: 'Actual parent'),
+      task(id: 'leaf', title: 'Deep blocked child'),
+      task(id: 'other', title: 'Another actual'),
+    ];
+    const deps = [
+      TaskDependency(id: 'd1', fromTaskId: 'root', toTaskId: 'mid'),
+      TaskDependency(id: 'd2', fromTaskId: 'mid', toTaskId: 'leaf'),
+    ];
+
+    final ordered = TaskFilters.sortParentsFirst(
+      tasks: linked,
+      dependencies: deps,
+      blockedIds: {'mid', 'leaf'},
+    );
+    final ids = ordered.map((t) => t.id).toList();
+
+    expect(ids.take(2).toSet(), {'root', 'other'});
+    expect(ids.indexOf('root'), lessThan(ids.indexOf('mid')));
+    expect(ids.indexOf('mid'), lessThan(ids.indexOf('leaf')));
+    expect(ids.indexOf('other'), lessThan(ids.indexOf('mid')));
+  });
+
+  test('groupByProject orders parents before children within a project', () {
+    final grouped = TaskFilters.groupByProject(
+      tasks: [
+        task(id: 'child', title: 'Child'),
+        task(id: 'parent', title: 'Parent'),
+      ],
+      projects: [
+        Project(id: 'p1', name: 'One', createdAt: now),
+      ],
+      dependencies: const [
+        TaskDependency(id: 'd1', fromTaskId: 'parent', toTaskId: 'child'),
+      ],
+      blockedIds: {'child'},
+    );
+
+    expect(grouped.single.tasks.map((t) => t.id), ['parent', 'child']);
+  });
 }

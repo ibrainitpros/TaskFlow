@@ -18,6 +18,7 @@ class TaskListView extends ConsumerWidget {
     final tasksAsync = ref.watch(tasksProvider);
     final projectsAsync = ref.watch(projectsProvider);
     final tagsAsync = ref.watch(tagsProvider);
+    final depsAsync = ref.watch(dependenciesProvider);
     final blocked = ref.watch(blockedTaskIdsProvider);
 
     return tasksAsync.when(
@@ -32,8 +33,9 @@ class TaskListView extends ConsumerWidget {
         ),
       ),
       data: (tasks) {
-        final projects = projectsAsync.valueOrNull ?? const [];
-        final tags = tagsAsync.valueOrNull ?? const [];
+        final projects = projectsAsync.value ?? const [];
+        final tags = tagsAsync.value ?? const [];
+        final deps = depsAsync.value ?? const [];
         final projectIds = {for (final p in projects) p.id};
         final tagIds = {for (final t in tags) t.id};
         final tagsById = {for (final t in tags) t.id: t};
@@ -45,10 +47,13 @@ class TaskListView extends ConsumerWidget {
           projectIds: projectIds,
           tagIds: tagIds,
           showCompleted: shell.showCompleted,
+          dependencies: deps,
         );
         final groups = TaskFilters.groupByProject(
           tasks: filtered,
           projects: projects,
+          dependencies: deps,
+          blockedIds: blocked,
         );
 
         if (groups.isEmpty) {
@@ -79,19 +84,29 @@ class TaskListView extends ConsumerWidget {
                     title: group.project.name,
                     taskCount: group.tasks.length,
                   ),
-                  for (final task in group.tasks)
-                    TaskRow(
-                      task: task,
-                      tagsById: tagsById,
-                      onToggleCompleted: (value) {
-                        ref
-                            .read(taskActionsProvider)
-                            .setCompleted(task.id, value);
-                      },
-                      onOpen: () {
-                        showTaskEditor(context, task: task);
-                      },
-                    ),
+                  TaskLinkedGroup(
+                    tasks: group.tasks,
+                    dependencies: deps,
+                    tagsById: tagsById,
+                    blockedIds: blocked,
+                    onToggleCompleted: (task, value) async {
+                      final ok = await ref
+                          .read(taskActionsProvider)
+                          .setCompleted(task.id, value);
+                      if (!context.mounted || ok) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Complete all prerequisite tasks first',
+                          ),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    onOpen: (task) {
+                      showTaskEditor(context, task: task);
+                    },
+                  ),
                 ],
               );
             },

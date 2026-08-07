@@ -13,10 +13,10 @@ import 'flowchart_pdf_exporter.dart';
 
 Future<void> shareCurrentFlowchart(BuildContext context, WidgetRef ref) async {
   final shell = ref.read(shellProvider);
-  final tasks = ref.read(tasksProvider).valueOrNull ?? const [];
-  final projects = ref.read(projectsProvider).valueOrNull ?? const [];
-  final tags = ref.read(tagsProvider).valueOrNull ?? const [];
-  final deps = ref.read(dependenciesProvider).valueOrNull ?? const [];
+  final tasks = ref.read(tasksProvider).value ?? const [];
+  final projects = ref.read(projectsProvider).value ?? const [];
+  final tags = ref.read(tagsProvider).value ?? const [];
+  final deps = ref.read(dependenciesProvider).value ?? const [];
   final blocked = ref.read(blockedTaskIdsProvider);
 
   final filtered = TaskFilters.forNav(
