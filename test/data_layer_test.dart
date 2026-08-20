@@ -1,17 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskflow/data/database/app_database.dart';
-import 'package:taskflow/data/database/connection.dart';
 import 'package:taskflow/data/models/models.dart';
 import 'package:taskflow/data/repositories/project_repository.dart';
 import 'package:taskflow/data/repositories/tag_repository.dart';
 import 'package:taskflow/data/repositories/task_repository.dart';
 import 'package:taskflow/data/seed/seed_data.dart';
 
+import 'support/memory_database.dart';
+
 void main() {
   late AppDatabase db;
 
   setUp(() async {
-    db = AppDatabase.forTesting(openMemoryConnection());
+    db = openMemoryDatabase();
     await SeedData(db).seed();
   });
 

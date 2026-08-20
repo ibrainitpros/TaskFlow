@@ -2,11 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:taskflow/core/location/location_resolver.dart';
 import 'package:taskflow/core/notifications/task_reminder_service.dart';
 import 'package:taskflow/data/database/app_database.dart';
-import 'package:taskflow/data/database/connection.dart';
 import 'package:taskflow/data/models/models.dart';
 import 'package:taskflow/data/providers.dart';
 import 'package:taskflow/data/repositories/task_repository.dart';
 import 'package:taskflow/data/seed/seed_data.dart';
+import 'package:taskflow/data/sync/cloud_sync_service.dart';
+
+import 'support/memory_database.dart';
+import 'support/test_task_actions.dart';
 
 class RecordingReminderService implements TaskReminderService {
   final synced = <String>[];
@@ -46,12 +49,13 @@ void main() {
   late TaskActions actions;
 
   setUp(() async {
-    db = AppDatabase.forTesting(openMemoryConnection());
+    db = openMemoryDatabase();
     await SeedData(db).seed();
     repo = TaskRepository(db);
     reminders = RecordingReminderService();
-    actions = TaskActions(
+    actions = testTaskActions(
       repository: repo,
+      db: db,
       reminders: reminders,
       locationResolver: AppLocationResolver(),
     );

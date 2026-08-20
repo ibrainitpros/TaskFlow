@@ -1,15 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taskflow/data/database/app_database.dart';
-import 'package:taskflow/data/database/connection.dart';
 import 'package:taskflow/data/repositories/task_repository.dart';
 import 'package:taskflow/data/seed/seed_data.dart';
+
+import 'support/memory_database.dart';
 
 void main() {
   late AppDatabase db;
   late TaskRepository repo;
 
   setUp(() async {
-    db = AppDatabase.forTesting(openMemoryConnection());
+    db = openMemoryDatabase();
     await SeedData(db).seed();
     repo = TaskRepository(db);
   });
@@ -99,6 +100,38 @@ void main() {
     final ok = await repo.setCompleted(child.id, true);
     expect(ok, isTrue);
     expect((await repo.getById(child.id))!.isCompleted, isTrue);
+  });
+
+  test('setCompleted rejects grandchild when grandparent is undone', () async {
+    final leaf = await repo.createTask(
+      projectId: SeedIds.houseParty,
+      title: 'Leaf',
+    );
+    final mid = await repo.createPrerequisiteTask(
+      child: leaf,
+      title: 'Mid',
+    );
+    final top = await repo.createPrerequisiteTask(
+      child: mid,
+      title: 'Top',
+    );
+
+    await repo.setCompleted(top.id, true);
+    await repo.setCompleted(mid.id, true);
+    expect(await repo.setCompleted(leaf.id, true), isTrue);
+
+    // Undoing top must re-block leaf even though mid is still done.
+    await repo.setCompleted(top.id, false);
+    await repo.setCompleted(leaf.id, false);
+
+    final blocked = await repo.blockedTaskIds();
+    expect(blocked.contains(mid.id), isTrue);
+    expect(blocked.contains(leaf.id), isTrue);
+    expect(await repo.setCompleted(leaf.id, true), isFalse);
+
+    // Only the top incomplete level may be marked done again.
+    expect(await repo.setCompleted(top.id, true), isTrue);
+    expect(await repo.setCompleted(leaf.id, true), isTrue);
   });
 
   test('deleteTask removes task and its dependencies', () async {

@@ -2,18 +2,30 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
 import '../../data/models/models.dart';
 
 /// Layout tokens for Taskheat-style list dependency rails.
 abstract final class ListDependencyStyle {
-  static const double rowHeight = 52;
+  /// Fallback / minimum estimate before measured row heights are available.
+  static const double rowHeight = 64;
   static const double hubRadius = 4.5;
   static const double trackSpacing = 16;
   static const double lanePadding = 10;
   static const double cornerRadius = 7;
   static const double strokeWidth = 1.6;
   static const Color lineColor = Color(0xFF9A9AA0);
+
+  /// Distinct link colors for the list view when multiple rails could blur together.
+  static const List<Color> linkColors = [
+    Color(0xFF2F6FED), // blue
+    Color(0xFFE85D4C), // coral
+    Color(0xFF34C759), // green
+    Color(0xFFFF9500), // orange
+    Color(0xFFAF52DE), // purple
+    Color(0xFF00C7BE), // teal
+    Color(0xFFFF2D55), // pink
+    Color(0xFF5856D6), // indigo
+  ];
 }
 
 class ListLinkEdge {
@@ -27,9 +39,13 @@ class ListLinkEdge {
   final int toIndex;
   final TaskDependency dependency;
   int track = 0;
+  /// Set when this edge needs a distinct color from overlapping neighbors.
+  Color? color;
 
   int get lo => math.min(fromIndex, toIndex);
   int get hi => math.max(fromIndex, toIndex);
+
+  Color get strokeColor => color ?? ListDependencyStyle.lineColor;
 }
 
 /// Builds visible parent→child edges for a flat task list and assigns rail tracks.
@@ -52,6 +68,7 @@ List<ListLinkEdge> buildListLinkEdges({
   }
 
   _assignTracks(edges);
+  _assignLinkColors(edges);
   return edges;
 }
 
@@ -94,22 +111,84 @@ void _assignTracks(List<ListLinkEdge> edges) {
   }
 }
 
+bool _edgesConflict(ListLinkEdge a, ListLinkEdge b) {
+  if (a.fromIndex == b.fromIndex ||
+      a.fromIndex == b.toIndex ||
+      a.toIndex == b.fromIndex ||
+      a.toIndex == b.toIndex) {
+    return true;
+  }
+  return a.lo < b.hi && b.lo < a.hi;
+}
+
+/// Colors only edges that share a hub or overlap another rail, so each
+/// conflicting group stays distinguishable without recoloring isolated links.
+void _assignLinkColors(List<ListLinkEdge> edges) {
+  if (edges.length < 2) return;
+
+  final needsColor = List<bool>.filled(edges.length, false);
+  var anyConflict = false;
+  for (var i = 0; i < edges.length; i++) {
+    for (var j = i + 1; j < edges.length; j++) {
+      if (!_edgesConflict(edges[i], edges[j])) continue;
+      needsColor[i] = true;
+      needsColor[j] = true;
+      anyConflict = true;
+    }
+  }
+  if (!anyConflict) return;
+
+  final palette = ListDependencyStyle.linkColors;
+  for (var i = 0; i < edges.length; i++) {
+    if (!needsColor[i]) continue;
+    final used = <Color>{};
+    for (var j = 0; j < edges.length; j++) {
+      if (i == j || !needsColor[j]) continue;
+      final other = edges[j].color;
+      if (other != null && _edgesConflict(edges[i], edges[j])) {
+        used.add(other);
+      }
+    }
+    edges[i].color = palette.firstWhere(
+      (c) => !used.contains(c),
+      orElse: () => palette[i % palette.length],
+    );
+  }
+}
+
 class ListDependencyPainter extends CustomPainter {
   ListDependencyPainter({
     required this.taskCount,
     required this.edges,
     required this.laneWidth,
-  });
+    required this.hubFillColor,
+    required this.rowHeights,
+    Color? lineColor,
+  }) : lineColor = lineColor ?? ListDependencyStyle.lineColor;
 
   final int taskCount;
   final List<ListLinkEdge> edges;
   final double laneWidth;
+  final Color hubFillColor;
+  final Color lineColor;
+  final List<double> rowHeights;
+
+  double _midY(int index) {
+    var y = 0.0;
+    final count = rowHeights.length;
+    for (var i = 0; i < index && i < count; i++) {
+      y += rowHeights[i];
+    }
+    final height = index < count
+        ? rowHeights[index]
+        : ListDependencyStyle.rowHeight;
+    return y + height / 2;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final hubX = ListDependencyStyle.lanePadding + ListDependencyStyle.hubRadius;
-    final paint = Paint()
-      ..color = ListDependencyStyle.lineColor
+    final stroke = Paint()
       ..strokeWidth = ListDependencyStyle.strokeWidth
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -117,16 +196,17 @@ class ListDependencyPainter extends CustomPainter {
       ..isAntiAlias = true;
 
     final hubFill = Paint()
-      ..color = AppColors.background
+      ..color = hubFillColor
       ..style = PaintingStyle.fill;
     final hubStroke = Paint()
-      ..color = ListDependencyStyle.lineColor
+      ..color = lineColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
 
     for (final edge in edges) {
-      final y0 = (edge.fromIndex + 0.5) * ListDependencyStyle.rowHeight;
-      final y1 = (edge.toIndex + 0.5) * ListDependencyStyle.rowHeight;
+      stroke.color = edge.strokeColor;
+      final y0 = _midY(edge.fromIndex);
+      final y1 = _midY(edge.toIndex);
       final railX = laneWidth -
           ListDependencyStyle.lanePadding -
           edge.track * ListDependencyStyle.trackSpacing;
@@ -136,12 +216,12 @@ class ListDependencyPainter extends CustomPainter {
         y0: y0,
         y1: y1,
       );
-      canvas.drawPath(path, paint);
-      _drawArrow(canvas, hubX + ListDependencyStyle.hubRadius + 1, y1, paint);
+      canvas.drawPath(path, stroke);
+      _drawArrow(canvas, hubX + ListDependencyStyle.hubRadius + 1, y1, stroke);
     }
 
     for (var i = 0; i < taskCount; i++) {
-      final y = (i + 0.5) * ListDependencyStyle.rowHeight;
+      final y = _midY(i);
       canvas.drawCircle(Offset(hubX, y), ListDependencyStyle.hubRadius, hubFill);
       canvas.drawCircle(Offset(hubX, y), ListDependencyStyle.hubRadius, hubStroke);
     }
@@ -184,8 +264,28 @@ class ListDependencyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant ListDependencyPainter oldDelegate) {
-    return oldDelegate.taskCount != taskCount ||
+    if (oldDelegate.taskCount != taskCount ||
         oldDelegate.laneWidth != laneWidth ||
-        oldDelegate.edges != edges;
+        oldDelegate.hubFillColor != hubFillColor ||
+        oldDelegate.lineColor != lineColor ||
+        oldDelegate.edges.length != edges.length ||
+        oldDelegate.rowHeights.length != rowHeights.length) {
+      return true;
+    }
+    for (var i = 0; i < rowHeights.length; i++) {
+      if (oldDelegate.rowHeights[i] != rowHeights[i]) return true;
+    }
+    for (var i = 0; i < edges.length; i++) {
+      final a = edges[i];
+      final b = oldDelegate.edges[i];
+      if (a.fromIndex != b.fromIndex ||
+          a.toIndex != b.toIndex ||
+          a.track != b.track ||
+          a.color != b.color ||
+          a.dependency.id != b.dependency.id) {
+        return true;
+      }
+    }
+    return false;
   }
 }

@@ -5,6 +5,20 @@ import 'package:drift/drift.dart';
 class Projects extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
+  BoolColumn get isHidden => boolean().withDefault(const Constant(false))();
+  TextColumn get vaultCiphertext => text().nullable()();
+  BoolColumn get isTemplate => boolean().withDefault(const Constant(false))();
+  /// Parent project when this project is a sub-project (sidebar nesting).
+  TextColumn get parentProjectId => text().nullable().references(Projects, #id)();
+  /// Gate task in [parentProjectId] that controls / reflects sub-project progress.
+  TextColumn get linkedTaskId => text().nullable()();
+  /// 0 = parent gate, 1 = child gate. Set together with [linkedTaskId].
+  IntColumn get linkRole => integer().nullable()();
+  /// view_complete | assign_complete | full_edit
+  TextColumn get collaborationMode =>
+      text().withDefault(const Constant('view_complete'))();
+  /// Cloud owner uuid. Null means current signed-in user owns this local row.
+  TextColumn get ownerUserId => text().nullable()();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
@@ -19,9 +33,13 @@ class Tasks extends Table {
   TextColumn get projectId => text().references(Projects, #id)();
   TextColumn get title => text()();
   TextColumn get notes => text().nullable()();
+  BoolColumn get isHidden => boolean().withDefault(const Constant(false))();
+  TextColumn get vaultCiphertext => text().nullable()();
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
   DateTimeColumn get dueAt => dateTime().nullable()();
   TextColumn get delegate => text().nullable()();
+  /// Auth user id when assigned to a team member (shared projects).
+  TextColumn get assigneeUserId => text().nullable()();
   TextColumn get location => text().nullable()();
   RealColumn get latitude => real().nullable()();
   RealColumn get longitude => real().nullable()();
@@ -68,6 +86,32 @@ class TaskDependencies extends Table {
   TextColumn get fromTaskId => text().references(Tasks, #id)();
   @ReferenceName('incomingDependencies')
   TextColumn get toTaskId => text().references(Tasks, #id)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('ProjectMemberRow')
+class ProjectMembers extends Table {
+  TextColumn get ownerUserId => text()();
+  TextColumn get projectId => text().references(Projects, #id)();
+  TextColumn get memberUserId => text()();
+  TextColumn get email => text().nullable()();
+  TextColumn get displayName => text().nullable()();
+  DateTimeColumn get joinedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {ownerUserId, projectId, memberUserId};
+}
+
+@DataClassName('ProjectInviteRow')
+class ProjectInvites extends Table {
+  TextColumn get id => text()();
+  TextColumn get ownerUserId => text()();
+  TextColumn get projectId => text().references(Projects, #id)();
+  TextColumn get email => text()();
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};

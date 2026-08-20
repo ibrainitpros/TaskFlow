@@ -12,11 +12,15 @@ class FlowchartNode extends StatelessWidget {
     required this.fatherCount,
     required this.childCount,
     required this.isBlocked,
+    this.isGateTask = false,
     required this.isSelected,
     required this.isDragging,
     required this.isChildLinkSource,
     required this.isPrerequisiteLinkSource,
     required this.isLinkTargetHover,
+    required this.isMagicGenerating,
+    this.completionEnabled = true,
+    this.currentUserId,
     required this.onTap,
     required this.onToggleCompleted,
     required this.onMoveStart,
@@ -34,6 +38,8 @@ class FlowchartNode extends StatelessWidget {
     required this.onPrerequisiteLinkCancel,
     required this.onCreatePrerequisite,
     required this.onCreateChild,
+    required this.onMagicBreakdown,
+    required this.onLinkSubProject,
   });
 
   static const double portSize = 26;
@@ -44,11 +50,15 @@ class FlowchartNode extends StatelessWidget {
   final int fatherCount;
   final int childCount;
   final bool isBlocked;
+  final bool isGateTask;
   final bool isSelected;
   final bool isDragging;
   final bool isChildLinkSource;
   final bool isPrerequisiteLinkSource;
   final bool isLinkTargetHover;
+  final bool isMagicGenerating;
+  final bool completionEnabled;
+  final String? currentUserId;
   final VoidCallback onTap;
   final ValueChanged<bool> onToggleCompleted;
   final ValueChanged<Offset> onMoveStart;
@@ -66,13 +76,17 @@ class FlowchartNode extends StatelessWidget {
   final VoidCallback onPrerequisiteLinkCancel;
   final VoidCallback onCreatePrerequisite;
   final VoidCallback onCreateChild;
+  final VoidCallback onMagicBreakdown;
+  final VoidCallback onLinkSubProject;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final brightness = Theme.of(context).brightness;
     final faded = task.isCompleted || isBlocked;
     final highlight = task.colorValue != null
-        ? Color(task.colorValue!)
-        : AppColors.background;
+        ? AppColors.adaptHighlight(Color(task.colorValue!), brightness)
+        : colors.background;
     final borderColor = isLinkTargetHover
         ? AppColors.tagOrange
         : (isDragging ||
@@ -80,8 +94,11 @@ class FlowchartNode extends StatelessWidget {
                 isChildLinkSource ||
                 isPrerequisiteLinkSource
             ? AppColors.accent
-            : AppColors.divider);
-    final canComplete = !isBlocked || task.isCompleted;
+            : colors.divider);
+    final canComplete = completionEnabled &&
+        (!isBlocked || task.isCompleted) &&
+        (!isGateTask || task.isCompleted) &&
+        task.canCompleteBy(currentUserId);
     final isActual = !isBlocked && !task.isCompleted;
 
     return SizedBox(
@@ -111,7 +128,7 @@ class FlowchartNode extends StatelessWidget {
                           isPrerequisiteLinkSource
                       ? 6
                       : 1.5,
-                  shadowColor: Colors.black26,
+                  shadowColor: colors.cardShadow,
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -130,57 +147,72 @@ class FlowchartNode extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.drag_indicator,
                           size: 18,
-                          color: AppColors.textMuted,
+                          color: colors.textMuted,
                         ),
-                        SizedBox(
-                          width: 26,
-                          height: 26,
-                          child: Checkbox(
-                            value: task.isCompleted,
-                            onChanged: canComplete
-                                ? (value) {
-                                    if (value != null) onToggleCompleted(value);
-                                  }
-                                : null,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
+                        if (completionEnabled)
+                          SizedBox(
+                            width: 26,
+                            height: 26,
+                            child: Checkbox(
+                              value: task.isCompleted,
+                              onChanged: canComplete
+                                  ? (value) {
+                                      if (value != null) {
+                                        onToggleCompleted(value);
+                                      }
+                                    }
+                                  : null,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              side: BorderSide(
+                                color: isActual
+                                    ? AppColors.accent
+                                    : colors.divider,
+                                width: isActual ? 2 : 1.5,
+                              ),
+                              activeColor: AppColors.accent,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.compact,
                             ),
-                            side: BorderSide(
-                              color: isActual
-                                  ? AppColors.accent
-                                  : AppColors.divider,
-                              width: isActual ? 2 : 1.5,
-                            ),
-                            activeColor: AppColors.accent,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
+                          )
+                        else
+                          const SizedBox(width: 26, height: 26),
+                        if (completionEnabled) const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             task.title,
-                            maxLines: 2,
+                            softWrap: true,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context)
                                 .textTheme
                                 .bodyMedium
                                 ?.copyWith(
                                   color: task.isCompleted
-                                      ? AppColors.textMuted
-                                      : AppColors.textPrimary,
+                                      ? colors.textMuted
+                                      : colors.textPrimary,
                                   decoration: task.isCompleted
                                       ? TextDecoration.lineThrough
                                       : null,
                                   fontWeight: FontWeight.w500,
-                                  height: 1.2,
+                                  height: 1.25,
                                 ),
                           ),
                         ),
+                        if (isGateTask && !task.isCompleted)
+                          const Padding(
+                            padding: EdgeInsets.only(left: 2),
+                            child: Icon(
+                              Icons.link,
+                              size: 14,
+                              color: AppColors.accent,
+                            ),
+                          ),
                         if (isBlocked && !task.isCompleted)
                           const Padding(
                             padding: EdgeInsets.only(left: 2),
@@ -191,12 +223,12 @@ class FlowchartNode extends StatelessWidget {
                             ),
                           ),
                         if (task.isDelegated)
-                          const Padding(
-                            padding: EdgeInsets.only(left: 2),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 2),
                             child: Icon(
                               Icons.person_outline,
                               size: 16,
-                              color: AppColors.textSecondary,
+                              color: colors.textSecondary,
                             ),
                           ),
                         for (final tagId in task.tagIds.take(3))
@@ -212,13 +244,37 @@ class FlowchartNode extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                           ),
+                        if (isMagicGenerating)
+                          const Padding(
+                            padding: EdgeInsets.only(left: 2),
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        else
+                          IconButton(
+                            tooltip: 'Magic breakdown',
+                            onPressed: task.title.trim().isEmpty
+                                ? null
+                                : onMagicBreakdown,
+                            icon: const Icon(Icons.auto_awesome, size: 16),
+                            color: AppColors.accent,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
+                            padding: EdgeInsets.zero,
+                          ),
                         PopupMenuButton<_DependencyAction>(
                           tooltip: 'Add prerequisite or child',
                           padding: EdgeInsets.zero,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.more_horiz,
                             size: 18,
-                            color: AppColors.textMuted,
+                            color: colors.textMuted,
                           ),
                           onSelected: (action) {
                             switch (action) {
@@ -226,6 +282,8 @@ class FlowchartNode extends StatelessWidget {
                                 onCreatePrerequisite();
                               case _DependencyAction.child:
                                 onCreateChild();
+                              case _DependencyAction.subProject:
+                                onLinkSubProject();
                             }
                           },
                           itemBuilder: (context) => [
@@ -245,6 +303,10 @@ class FlowchartNode extends StatelessWidget {
                                     : 'Add another child ($childCount)',
                               ),
                             ),
+                            const PopupMenuItem(
+                              value: _DependencyAction.subProject,
+                              child: Text('Create / link sub-project…'),
+                            ),
                           ],
                         ),
                       ],
@@ -261,9 +323,7 @@ class FlowchartNode extends StatelessWidget {
             child: _LinkPort(
               tooltip: 'Tap to create prerequisite · Drag to link existing',
               icon: Icons.arrow_upward_rounded,
-              color: isPrerequisiteLinkSource
-                  ? AppColors.tagOrange
-                  : AppColors.tagPurple,
+              isActive: isPrerequisiteLinkSource,
               onTap: onCreatePrerequisite,
               onArm: onPrerequisiteLinkArm,
               onPanStart: onPrerequisiteLinkStart,
@@ -280,7 +340,7 @@ class FlowchartNode extends StatelessWidget {
               tooltip:
                   'Tap to create child · Drag onto a task to make it a child',
               icon: Icons.add,
-              color: isChildLinkSource ? AppColors.tagOrange : AppColors.accent,
+              isActive: isChildLinkSource,
               onTap: onCreateChild,
               onArm: onChildLinkArm,
               onPanStart: onChildLinkStart,
@@ -295,13 +355,13 @@ class FlowchartNode extends StatelessWidget {
   }
 }
 
-enum _DependencyAction { prerequisite, child }
+enum _DependencyAction { prerequisite, child, subProject }
 
 class _LinkPort extends StatefulWidget {
   const _LinkPort({
     required this.tooltip,
     required this.icon,
-    required this.color,
+    required this.isActive,
     required this.onTap,
     required this.onArm,
     required this.onPanStart,
@@ -312,7 +372,7 @@ class _LinkPort extends StatefulWidget {
 
   final String tooltip;
   final IconData icon;
-  final Color color;
+  final bool isActive;
   final VoidCallback onTap;
   /// Called on pointer down so the canvas can disable pan before drag starts.
   final VoidCallback onArm;
@@ -327,6 +387,7 @@ class _LinkPort extends StatefulWidget {
 
 class _LinkPortState extends State<_LinkPort> {
   static const _dragSlop = 8.0;
+  static const _visualSize = 18.0;
 
   Offset? _pointerStart;
   bool _dragging = false;
@@ -340,6 +401,10 @@ class _LinkPortState extends State<_LinkPort> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final active = widget.isActive;
+    final ink = active ? AppColors.accent : colors.textMuted;
+
     return Tooltip(
       message: widget.tooltip,
       child: Listener(
@@ -373,22 +438,26 @@ class _LinkPortState extends State<_LinkPort> {
           if (_armed || _dragging) widget.onPanCancel();
           _reset();
         },
-        child: Container(
+        child: SizedBox(
           width: FlowchartNode.portSize,
           height: FlowchartNode.portSize,
-          decoration: BoxDecoration(
-            color: widget.color,
-            shape: BoxShape.circle,
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 4,
-                offset: Offset(0, 1),
+          child: Center(
+            child: Container(
+              width: _visualSize,
+              height: _visualSize,
+              decoration: BoxDecoration(
+                color: active
+                    ? AppColors.accent.withValues(alpha: 0.12)
+                    : colors.background.withValues(alpha: 0.85),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: ink.withValues(alpha: active ? 0.9 : 0.45),
+                  width: 1,
+                ),
               ),
-            ],
-            border: Border.all(color: Colors.white, width: 2),
+              child: Icon(widget.icon, size: 12, color: ink),
+            ),
           ),
-          child: Icon(widget.icon, size: 14, color: Colors.white),
         ),
       ),
     );

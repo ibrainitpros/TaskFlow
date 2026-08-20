@@ -14,6 +14,7 @@ class TaskGroupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final countLabel = taskCount == 1 ? '1 task' : '$taskCount tasks';
 
     return Padding(
@@ -24,7 +25,7 @@ class TaskGroupHeader extends StatelessWidget {
             child: Text(
               title,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: colors.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
             ),
@@ -32,7 +33,7 @@ class TaskGroupHeader extends StatelessWidget {
           Text(
             countLabel,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textMuted,
+                  color: colors.textMuted,
                 ),
           ),
         ],

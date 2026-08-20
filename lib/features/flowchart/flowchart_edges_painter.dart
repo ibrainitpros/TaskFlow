@@ -75,6 +75,9 @@ class FlowchartCanvasPainter extends CustomPainter {
     required this.visibleTaskIds,
     required this.completedIds,
     required this.blockedIds,
+    required this.gridDotColor,
+    required this.edgeColor,
+    required this.edgeMutedColor,
     this.selectedDependencyId,
     this.linkPreviewStart,
     this.linkPreviewEnd,
@@ -85,6 +88,9 @@ class FlowchartCanvasPainter extends CustomPainter {
   final Set<String> visibleTaskIds;
   final Set<String> completedIds;
   final Set<String> blockedIds;
+  final Color gridDotColor;
+  final Color edgeColor;
+  final Color edgeMutedColor;
   final String? selectedDependencyId;
   final Offset? linkPreviewStart;
   final Offset? linkPreviewEnd;
@@ -98,7 +104,7 @@ class FlowchartCanvasPainter extends CustomPainter {
 
   void _paintDotGrid(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFC8C8CC)
+      ..color = gridDotColor
       ..style = PaintingStyle.fill;
 
     const spacing = 24.0;
@@ -130,15 +136,15 @@ class FlowchartCanvasPainter extends CustomPainter {
       final color = selected
           ? AppColors.tagOrange
           : faded
-              ? AppColors.textMuted.withValues(alpha: 0.55)
-              : const Color(0xFF5B8DEF);
+              ? edgeMutedColor
+              : edgeColor;
 
       _drawCord(
         canvas,
         start,
         end,
         color,
-        strokeWidth: selected ? 4 : 2.5,
+        strokeWidth: selected ? 4 : 2.75,
       );
     }
   }
@@ -223,6 +229,9 @@ class FlowchartCanvasPainter extends CustomPainter {
         oldDelegate.visibleTaskIds != visibleTaskIds ||
         oldDelegate.completedIds != completedIds ||
         oldDelegate.blockedIds != blockedIds ||
+        oldDelegate.gridDotColor != gridDotColor ||
+        oldDelegate.edgeColor != edgeColor ||
+        oldDelegate.edgeMutedColor != edgeMutedColor ||
         oldDelegate.selectedDependencyId != selectedDependencyId ||
         oldDelegate.linkPreviewStart != linkPreviewStart ||
         oldDelegate.linkPreviewEnd != linkPreviewEnd;

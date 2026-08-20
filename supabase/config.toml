@@ -1,0 +1,20 @@
+# A new Flutter project.
+description = "TaskFlow"
+
+[api]
+enabled = true
+
+[db]
+major_version = 15
+
+[functions.magic-todo-breakdown]
+verify_jwt = true
+
+[functions.magic-todo-refine]
+verify_jwt = true
+
+[functions.taskflow-vault-lock]
+verify_jwt = true
+
+[functions.invite-to-project]
+verify_jwt = true

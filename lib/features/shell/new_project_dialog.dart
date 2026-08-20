@@ -49,9 +49,9 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.done,
           onFieldSubmitted: (_) => _submit(),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Project name',
-            hintStyle: TextStyle(color: AppColors.textMuted),
+            hintStyle: TextStyle(color: context.colors.textMuted),
           ),
           validator: (value) {
             if (value == null || value.trim().isEmpty) {

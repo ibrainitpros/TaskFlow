@@ -16,7 +16,7 @@ Future<bool> confirmDeleteProject(
             ? '“$projectName” will be removed permanently.'
             : '“$projectName” and its $taskCount '
                 '${taskCount == 1 ? 'task' : 'tasks'} will be removed permanently.',
-        style: const TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: context.colors.textPrimary),
       ),
       actions: [
         TextButton(

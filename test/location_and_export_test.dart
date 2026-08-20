@@ -3,14 +3,16 @@ import 'package:geolocator/geolocator.dart';
 import 'package:taskflow/core/location/location_proximity_monitor.dart';
 import 'package:taskflow/core/location/location_resolver.dart';
 import 'package:taskflow/core/notifications/task_reminder_service.dart';
-import 'package:taskflow/data/database/app_database.dart';
-import 'package:taskflow/data/database/connection.dart';
 import 'package:taskflow/data/models/models.dart';
 import 'package:taskflow/data/providers.dart';
 import 'package:taskflow/data/repositories/project_repository.dart';
 import 'package:taskflow/data/repositories/task_repository.dart';
 import 'package:taskflow/data/seed/seed_data.dart';
+import 'package:taskflow/data/sync/cloud_sync_service.dart';
 import 'package:taskflow/features/export/flowchart_pdf_exporter.dart';
+
+import 'support/memory_database.dart';
+import 'support/test_task_actions.dart';
 
 class RecordingReminderService implements TaskReminderService {
   final locationAlerts = <String>[];
@@ -42,13 +44,13 @@ void main() {
   });
 
   test('createTask with location stores coordinates', () async {
-    final db = AppDatabase.forTesting(openMemoryConnection());
+    final db = openMemoryDatabase();
     addTearDown(db.close);
     await SeedData(db).seed();
 
-    final actions = TaskActions(
+    final actions = testTaskActions(
       repository: TaskRepository(db),
-      reminders: NoopTaskReminderService(),
+      db: db,
       locationResolver: AppLocationResolver(),
     );
 
@@ -63,7 +65,7 @@ void main() {
   });
 
   test('proximity monitor notifies when nearby', () async {
-    final db = AppDatabase.forTesting(openMemoryConnection());
+    final db = openMemoryDatabase();
     addTearDown(db.close);
     await SeedData(db).seed();
     final repo = TaskRepository(db);
@@ -97,7 +99,7 @@ void main() {
   });
 
   test('flowchart PDF exporter returns bytes', () async {
-    final db = AppDatabase.forTesting(openMemoryConnection());
+    final db = openMemoryDatabase();
     addTearDown(db.close);
     await SeedData(db).seed();
     final repo = TaskRepository(db);

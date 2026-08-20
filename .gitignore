@@ -1,3 +1,10 @@
+# Secrets / local env (never commit service keys)
+.env
+.env.*
+!.env.example
+**/supabase/.temp/
+**/supabase/.branches/
+
 # Miscellaneous
 *.class
 *.log

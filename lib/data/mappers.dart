@@ -6,6 +6,14 @@ Project projectFromRow(ProjectRow row) => Project(
       name: row.name,
       sortOrder: row.sortOrder,
       createdAt: row.createdAt,
+      isHidden: row.isHidden,
+      vaultCiphertext: row.vaultCiphertext,
+      isTemplate: row.isTemplate,
+      parentProjectId: row.parentProjectId,
+      linkedTaskId: row.linkedTaskId,
+      linkRole: SubProjectLinkRole.fromValue(row.linkRole),
+      collaborationMode: CollaborationMode.fromWire(row.collaborationMode),
+      ownerUserId: row.ownerUserId,
     );
 
 Tag tagFromRow(TagRow row) => Tag(
@@ -23,6 +31,7 @@ Task taskFromRow(TaskRow row, {List<String> tagIds = const []}) => Task(
       isCompleted: row.isCompleted,
       dueAt: row.dueAt,
       delegate: row.delegate,
+      assigneeUserId: row.assigneeUserId,
       location: row.location,
       latitude: row.latitude,
       longitude: row.longitude,
@@ -33,6 +42,8 @@ Task taskFromRow(TaskRow row, {List<String> tagIds = const []}) => Task(
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       tagIds: tagIds,
+      isHidden: row.isHidden,
+      vaultCiphertext: row.vaultCiphertext,
     );
 
 TaskDependency dependencyFromRow(TaskDependencyRow row) => TaskDependency(

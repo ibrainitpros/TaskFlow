@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../../data/models/models.dart';
 import '../../data/seed/seed_data.dart';
+import '../../data/sub_project_gates.dart';
 
-enum NavSection { smartLists, projects, overview, tags }
+enum NavSection { smartLists, projects, templates, overview, tags }
 
 class NavItem {
   const NavItem({
@@ -14,6 +15,11 @@ class NavItem {
     required this.icon,
     this.count,
     this.tagColor,
+    this.showVaultLock = false,
+    this.depth = 0,
+    this.isSubProject = false,
+    this.isShared = false,
+    this.isOwned = true,
   });
 
   final String id;
@@ -23,6 +29,21 @@ class NavItem {
   final int? count;
   final Color? tagColor;
 
+  /// Shown when vault is unlocked and this project is vault-protected.
+  final bool showVaultLock;
+
+  /// Indent depth for nested sub-projects in the sidebar.
+  final int depth;
+
+  /// True when this row is a sub-project nested under a parent.
+  final bool isSubProject;
+
+  /// True when the project has team members or is shared with the current user.
+  final bool isShared;
+
+  /// False when viewing a project owned by someone else.
+  final bool isOwned;
+
   NavItem withCount(int? count) => NavItem(
         id: id,
         label: label,
@@ -30,6 +51,11 @@ class NavItem {
         icon: icon,
         count: count,
         tagColor: tagColor,
+        showVaultLock: showVaultLock,
+        depth: depth,
+        isSubProject: isSubProject,
+        isShared: isShared,
+        isOwned: isOwned,
       );
 }
 
@@ -77,15 +103,59 @@ abstract final class ShellNav {
     ),
   ];
 
-  static List<NavItem> projectsFrom(List<Project> projects, NavCounts counts) {
+  static List<NavItem> projectsFrom(
+    List<Project> projects,
+    NavCounts counts, {
+    bool showVaultLocks = false,
+    String? currentUserId,
+    Set<String> sharedProjectIds = const {},
+  }) {
+    return projectsTreeFrom(
+      projects,
+      counts,
+      showVaultLocks: showVaultLocks,
+      currentUserId: currentUserId,
+      sharedProjectIds: sharedProjectIds,
+    );
+  }
+
+  static List<NavItem> projectsTreeFrom(
+    List<Project> projects,
+    NavCounts counts, {
+    bool showVaultLocks = false,
+    String? currentUserId,
+    Set<String> sharedProjectIds = const {},
+  }) {
     return [
-      for (final project in projects)
+      for (final entry in SubProjectGates.projectTree(projects))
         NavItem(
-          id: project.id,
-          label: project.name,
+          id: entry.project.id,
+          label: entry.project.name,
           section: NavSection.projects,
           icon: Icons.account_tree_outlined,
-          count: counts.byProject[project.id] ?? 0,
+          count: counts.byProject[entry.project.id] ?? 0,
+          showVaultLock: showVaultLocks && entry.project.isHidden,
+          depth: entry.depth,
+          isSubProject: entry.depth > 0,
+          isOwned: entry.project.isOwnedBy(currentUserId),
+          isShared: sharedProjectIds.contains(entry.project.id) ||
+              !entry.project.isOwnedBy(currentUserId),
+        ),
+    ];
+  }
+
+  static List<NavItem> templatesFrom(
+    List<Project> templates,
+    NavCounts counts,
+  ) {
+    return [
+      for (final template in templates)
+        NavItem(
+          id: template.id,
+          label: template.name,
+          section: NavSection.templates,
+          icon: Icons.dashboard_customize_outlined,
+          count: counts.byProject[template.id] ?? 0,
         ),
     ];
   }
@@ -115,12 +185,14 @@ abstract final class ShellNav {
   static NavItem findById(
     String id, {
     List<Project> projects = const [],
+    List<Project> templates = const [],
     List<Tag> tags = const [],
     NavCounts counts = const NavCounts(),
   }) {
     for (final item in [
       ...smartListsWithCounts(counts),
       ...projectsFrom(projects, counts),
+      ...templatesFrom(templates, counts),
       ...overviewWithCounts(counts),
       ...tagsFrom(tags, counts),
     ]) {

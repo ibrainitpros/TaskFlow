@@ -139,6 +139,7 @@ abstract final class TaskFilters {
     required Set<String> projectIds,
     required Set<String> tagIds,
     required bool showCompleted,
+    Set<String> templateProjectIds = const {},
     List<TaskDependency> dependencies = const [],
     DateTime? now,
   }) {
@@ -150,6 +151,7 @@ abstract final class TaskFilters {
       case 'actual':
         filtered = tasks.where(
           (t) =>
+              !templateProjectIds.contains(t.projectId) &&
               !t.isCompleted &&
               !t.isDelegated &&
               !blockedIds.contains(t.id),
@@ -157,19 +159,36 @@ abstract final class TaskFilters {
       case 'today':
         filtered = tasks.where(
           (t) =>
+              !templateProjectIds.contains(t.projectId) &&
               !t.isCompleted &&
               (isDueToday(t.dueAt, clock) || isOverdue(t.dueAt, clock)),
         );
       case 'upcoming':
         filtered = tasks.where(
-          (t) => !t.isCompleted && isUpcoming(t.dueAt, clock),
+          (t) =>
+              !templateProjectIds.contains(t.projectId) &&
+              !t.isCompleted &&
+              isUpcoming(t.dueAt, clock),
         );
       case 'anytime':
-        filtered = tasks.where((t) => !t.isCompleted && t.dueAt == null);
+        filtered = tasks.where(
+          (t) =>
+              !templateProjectIds.contains(t.projectId) &&
+              !t.isCompleted &&
+              t.dueAt == null,
+        );
       case 'delegated':
-        filtered = tasks.where((t) => !t.isCompleted && t.isDelegated);
+        filtered = tasks.where(
+          (t) =>
+              !templateProjectIds.contains(t.projectId) &&
+              !t.isCompleted &&
+              t.isDelegated,
+        );
       case 'completed':
-        filtered = tasks.where((t) => t.isCompleted);
+        filtered = tasks.where(
+          (t) =>
+              !templateProjectIds.contains(t.projectId) && t.isCompleted,
+        );
       default:
         if (projectIds.contains(navId)) {
           filtered = tasks.where((t) => t.projectId == navId);

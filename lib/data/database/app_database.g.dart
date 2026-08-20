@@ -27,6 +27,107 @@ class $ProjectsTable extends Projects
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isHiddenMeta = const VerificationMeta(
+    'isHidden',
+  );
+  @override
+  late final GeneratedColumn<bool> isHidden = GeneratedColumn<bool>(
+    'is_hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_hidden" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _vaultCiphertextMeta = const VerificationMeta(
+    'vaultCiphertext',
+  );
+  @override
+  late final GeneratedColumn<String> vaultCiphertext = GeneratedColumn<String>(
+    'vault_ciphertext',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isTemplateMeta = const VerificationMeta(
+    'isTemplate',
+  );
+  @override
+  late final GeneratedColumn<bool> isTemplate = GeneratedColumn<bool>(
+    'is_template',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_template" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _parentProjectIdMeta = const VerificationMeta(
+    'parentProjectId',
+  );
+  @override
+  late final GeneratedColumn<String> parentProjectId = GeneratedColumn<String>(
+    'parent_project_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id)',
+    ),
+  );
+  static const VerificationMeta _linkedTaskIdMeta = const VerificationMeta(
+    'linkedTaskId',
+  );
+  @override
+  late final GeneratedColumn<String> linkedTaskId = GeneratedColumn<String>(
+    'linked_task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _linkRoleMeta = const VerificationMeta(
+    'linkRole',
+  );
+  @override
+  late final GeneratedColumn<int> linkRole = GeneratedColumn<int>(
+    'link_role',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _collaborationModeMeta = const VerificationMeta(
+    'collaborationMode',
+  );
+  @override
+  late final GeneratedColumn<String> collaborationMode =
+      GeneratedColumn<String>(
+        'collaboration_mode',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('view_complete'),
+      );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -52,7 +153,20 @@ class $ProjectsTable extends Projects
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, sortOrder, createdAt];
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    isHidden,
+    vaultCiphertext,
+    isTemplate,
+    parentProjectId,
+    linkedTaskId,
+    linkRole,
+    collaborationMode,
+    ownerUserId,
+    sortOrder,
+    createdAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -77,6 +191,69 @@ class $ProjectsTable extends Projects
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_hidden')) {
+      context.handle(
+        _isHiddenMeta,
+        isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta),
+      );
+    }
+    if (data.containsKey('vault_ciphertext')) {
+      context.handle(
+        _vaultCiphertextMeta,
+        vaultCiphertext.isAcceptableOrUnknown(
+          data['vault_ciphertext']!,
+          _vaultCiphertextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_template')) {
+      context.handle(
+        _isTemplateMeta,
+        isTemplate.isAcceptableOrUnknown(data['is_template']!, _isTemplateMeta),
+      );
+    }
+    if (data.containsKey('parent_project_id')) {
+      context.handle(
+        _parentProjectIdMeta,
+        parentProjectId.isAcceptableOrUnknown(
+          data['parent_project_id']!,
+          _parentProjectIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_task_id')) {
+      context.handle(
+        _linkedTaskIdMeta,
+        linkedTaskId.isAcceptableOrUnknown(
+          data['linked_task_id']!,
+          _linkedTaskIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('link_role')) {
+      context.handle(
+        _linkRoleMeta,
+        linkRole.isAcceptableOrUnknown(data['link_role']!, _linkRoleMeta),
+      );
+    }
+    if (data.containsKey('collaboration_mode')) {
+      context.handle(
+        _collaborationModeMeta,
+        collaborationMode.isAcceptableOrUnknown(
+          data['collaboration_mode']!,
+          _collaborationModeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
     }
     if (data.containsKey('sort_order')) {
       context.handle(
@@ -107,6 +284,38 @@ class $ProjectsTable extends Projects
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      isHidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_hidden'],
+      )!,
+      vaultCiphertext: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vault_ciphertext'],
+      ),
+      isTemplate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_template'],
+      )!,
+      parentProjectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_project_id'],
+      ),
+      linkedTaskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_task_id'],
+      ),
+      linkRole: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}link_role'],
+      ),
+      collaborationMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}collaboration_mode'],
+      )!,
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      ),
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -127,11 +336,37 @@ class $ProjectsTable extends Projects
 class ProjectRow extends DataClass implements Insertable<ProjectRow> {
   final String id;
   final String name;
+  final bool isHidden;
+  final String? vaultCiphertext;
+  final bool isTemplate;
+
+  /// Parent project when this project is a sub-project (sidebar nesting).
+  final String? parentProjectId;
+
+  /// Gate task in [parentProjectId] that controls / reflects sub-project progress.
+  final String? linkedTaskId;
+
+  /// 0 = parent gate, 1 = child gate. Set together with [linkedTaskId].
+  final int? linkRole;
+
+  /// view_complete | assign_complete | full_edit
+  final String collaborationMode;
+
+  /// Cloud owner uuid. Null means current signed-in user owns this local row.
+  final String? ownerUserId;
   final int sortOrder;
   final DateTime createdAt;
   const ProjectRow({
     required this.id,
     required this.name,
+    required this.isHidden,
+    this.vaultCiphertext,
+    required this.isTemplate,
+    this.parentProjectId,
+    this.linkedTaskId,
+    this.linkRole,
+    required this.collaborationMode,
+    this.ownerUserId,
     required this.sortOrder,
     required this.createdAt,
   });
@@ -140,6 +375,24 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
+    map['is_hidden'] = Variable<bool>(isHidden);
+    if (!nullToAbsent || vaultCiphertext != null) {
+      map['vault_ciphertext'] = Variable<String>(vaultCiphertext);
+    }
+    map['is_template'] = Variable<bool>(isTemplate);
+    if (!nullToAbsent || parentProjectId != null) {
+      map['parent_project_id'] = Variable<String>(parentProjectId);
+    }
+    if (!nullToAbsent || linkedTaskId != null) {
+      map['linked_task_id'] = Variable<String>(linkedTaskId);
+    }
+    if (!nullToAbsent || linkRole != null) {
+      map['link_role'] = Variable<int>(linkRole);
+    }
+    map['collaboration_mode'] = Variable<String>(collaborationMode);
+    if (!nullToAbsent || ownerUserId != null) {
+      map['owner_user_id'] = Variable<String>(ownerUserId);
+    }
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -149,6 +402,24 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     return ProjectsCompanion(
       id: Value(id),
       name: Value(name),
+      isHidden: Value(isHidden),
+      vaultCiphertext: vaultCiphertext == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vaultCiphertext),
+      isTemplate: Value(isTemplate),
+      parentProjectId: parentProjectId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentProjectId),
+      linkedTaskId: linkedTaskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedTaskId),
+      linkRole: linkRole == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkRole),
+      collaborationMode: Value(collaborationMode),
+      ownerUserId: ownerUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ownerUserId),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
     );
@@ -162,6 +433,14 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     return ProjectRow(
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
+      isHidden: serializer.fromJson<bool>(json['isHidden']),
+      vaultCiphertext: serializer.fromJson<String?>(json['vaultCiphertext']),
+      isTemplate: serializer.fromJson<bool>(json['isTemplate']),
+      parentProjectId: serializer.fromJson<String?>(json['parentProjectId']),
+      linkedTaskId: serializer.fromJson<String?>(json['linkedTaskId']),
+      linkRole: serializer.fromJson<int?>(json['linkRole']),
+      collaborationMode: serializer.fromJson<String>(json['collaborationMode']),
+      ownerUserId: serializer.fromJson<String?>(json['ownerUserId']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -172,6 +451,14 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
+      'isHidden': serializer.toJson<bool>(isHidden),
+      'vaultCiphertext': serializer.toJson<String?>(vaultCiphertext),
+      'isTemplate': serializer.toJson<bool>(isTemplate),
+      'parentProjectId': serializer.toJson<String?>(parentProjectId),
+      'linkedTaskId': serializer.toJson<String?>(linkedTaskId),
+      'linkRole': serializer.toJson<int?>(linkRole),
+      'collaborationMode': serializer.toJson<String>(collaborationMode),
+      'ownerUserId': serializer.toJson<String?>(ownerUserId),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -180,11 +467,31 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
   ProjectRow copyWith({
     String? id,
     String? name,
+    bool? isHidden,
+    Value<String?> vaultCiphertext = const Value.absent(),
+    bool? isTemplate,
+    Value<String?> parentProjectId = const Value.absent(),
+    Value<String?> linkedTaskId = const Value.absent(),
+    Value<int?> linkRole = const Value.absent(),
+    String? collaborationMode,
+    Value<String?> ownerUserId = const Value.absent(),
     int? sortOrder,
     DateTime? createdAt,
   }) => ProjectRow(
     id: id ?? this.id,
     name: name ?? this.name,
+    isHidden: isHidden ?? this.isHidden,
+    vaultCiphertext: vaultCiphertext.present
+        ? vaultCiphertext.value
+        : this.vaultCiphertext,
+    isTemplate: isTemplate ?? this.isTemplate,
+    parentProjectId: parentProjectId.present
+        ? parentProjectId.value
+        : this.parentProjectId,
+    linkedTaskId: linkedTaskId.present ? linkedTaskId.value : this.linkedTaskId,
+    linkRole: linkRole.present ? linkRole.value : this.linkRole,
+    collaborationMode: collaborationMode ?? this.collaborationMode,
+    ownerUserId: ownerUserId.present ? ownerUserId.value : this.ownerUserId,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -192,6 +499,26 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     return ProjectRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
+      isHidden: data.isHidden.present ? data.isHidden.value : this.isHidden,
+      vaultCiphertext: data.vaultCiphertext.present
+          ? data.vaultCiphertext.value
+          : this.vaultCiphertext,
+      isTemplate: data.isTemplate.present
+          ? data.isTemplate.value
+          : this.isTemplate,
+      parentProjectId: data.parentProjectId.present
+          ? data.parentProjectId.value
+          : this.parentProjectId,
+      linkedTaskId: data.linkedTaskId.present
+          ? data.linkedTaskId.value
+          : this.linkedTaskId,
+      linkRole: data.linkRole.present ? data.linkRole.value : this.linkRole,
+      collaborationMode: data.collaborationMode.present
+          ? data.collaborationMode.value
+          : this.collaborationMode,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -202,6 +529,14 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     return (StringBuffer('ProjectRow(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('isHidden: $isHidden, ')
+          ..write('vaultCiphertext: $vaultCiphertext, ')
+          ..write('isTemplate: $isTemplate, ')
+          ..write('parentProjectId: $parentProjectId, ')
+          ..write('linkedTaskId: $linkedTaskId, ')
+          ..write('linkRole: $linkRole, ')
+          ..write('collaborationMode: $collaborationMode, ')
+          ..write('ownerUserId: $ownerUserId, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -209,13 +544,34 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, sortOrder, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    isHidden,
+    vaultCiphertext,
+    isTemplate,
+    parentProjectId,
+    linkedTaskId,
+    linkRole,
+    collaborationMode,
+    ownerUserId,
+    sortOrder,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ProjectRow &&
           other.id == this.id &&
           other.name == this.name &&
+          other.isHidden == this.isHidden &&
+          other.vaultCiphertext == this.vaultCiphertext &&
+          other.isTemplate == this.isTemplate &&
+          other.parentProjectId == this.parentProjectId &&
+          other.linkedTaskId == this.linkedTaskId &&
+          other.linkRole == this.linkRole &&
+          other.collaborationMode == this.collaborationMode &&
+          other.ownerUserId == this.ownerUserId &&
           other.sortOrder == this.sortOrder &&
           other.createdAt == this.createdAt);
 }
@@ -223,12 +579,28 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
 class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
   final Value<String> id;
   final Value<String> name;
+  final Value<bool> isHidden;
+  final Value<String?> vaultCiphertext;
+  final Value<bool> isTemplate;
+  final Value<String?> parentProjectId;
+  final Value<String?> linkedTaskId;
+  final Value<int?> linkRole;
+  final Value<String> collaborationMode;
+  final Value<String?> ownerUserId;
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const ProjectsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
+    this.isHidden = const Value.absent(),
+    this.vaultCiphertext = const Value.absent(),
+    this.isTemplate = const Value.absent(),
+    this.parentProjectId = const Value.absent(),
+    this.linkedTaskId = const Value.absent(),
+    this.linkRole = const Value.absent(),
+    this.collaborationMode = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -236,6 +608,14 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
   ProjectsCompanion.insert({
     required String id,
     required String name,
+    this.isHidden = const Value.absent(),
+    this.vaultCiphertext = const Value.absent(),
+    this.isTemplate = const Value.absent(),
+    this.parentProjectId = const Value.absent(),
+    this.linkedTaskId = const Value.absent(),
+    this.linkRole = const Value.absent(),
+    this.collaborationMode = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -244,6 +624,14 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
   static Insertable<ProjectRow> custom({
     Expression<String>? id,
     Expression<String>? name,
+    Expression<bool>? isHidden,
+    Expression<String>? vaultCiphertext,
+    Expression<bool>? isTemplate,
+    Expression<String>? parentProjectId,
+    Expression<String>? linkedTaskId,
+    Expression<int>? linkRole,
+    Expression<String>? collaborationMode,
+    Expression<String>? ownerUserId,
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
@@ -251,6 +639,14 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
+      if (isHidden != null) 'is_hidden': isHidden,
+      if (vaultCiphertext != null) 'vault_ciphertext': vaultCiphertext,
+      if (isTemplate != null) 'is_template': isTemplate,
+      if (parentProjectId != null) 'parent_project_id': parentProjectId,
+      if (linkedTaskId != null) 'linked_task_id': linkedTaskId,
+      if (linkRole != null) 'link_role': linkRole,
+      if (collaborationMode != null) 'collaboration_mode': collaborationMode,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -260,6 +656,14 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
   ProjectsCompanion copyWith({
     Value<String>? id,
     Value<String>? name,
+    Value<bool>? isHidden,
+    Value<String?>? vaultCiphertext,
+    Value<bool>? isTemplate,
+    Value<String?>? parentProjectId,
+    Value<String?>? linkedTaskId,
+    Value<int?>? linkRole,
+    Value<String>? collaborationMode,
+    Value<String?>? ownerUserId,
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
@@ -267,6 +671,14 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     return ProjectsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
+      isHidden: isHidden ?? this.isHidden,
+      vaultCiphertext: vaultCiphertext ?? this.vaultCiphertext,
+      isTemplate: isTemplate ?? this.isTemplate,
+      parentProjectId: parentProjectId ?? this.parentProjectId,
+      linkedTaskId: linkedTaskId ?? this.linkedTaskId,
+      linkRole: linkRole ?? this.linkRole,
+      collaborationMode: collaborationMode ?? this.collaborationMode,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -281,6 +693,30 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (isHidden.present) {
+      map['is_hidden'] = Variable<bool>(isHidden.value);
+    }
+    if (vaultCiphertext.present) {
+      map['vault_ciphertext'] = Variable<String>(vaultCiphertext.value);
+    }
+    if (isTemplate.present) {
+      map['is_template'] = Variable<bool>(isTemplate.value);
+    }
+    if (parentProjectId.present) {
+      map['parent_project_id'] = Variable<String>(parentProjectId.value);
+    }
+    if (linkedTaskId.present) {
+      map['linked_task_id'] = Variable<String>(linkedTaskId.value);
+    }
+    if (linkRole.present) {
+      map['link_role'] = Variable<int>(linkRole.value);
+    }
+    if (collaborationMode.present) {
+      map['collaboration_mode'] = Variable<String>(collaborationMode.value);
+    }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
     }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
@@ -299,6 +735,14 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     return (StringBuffer('ProjectsCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('isHidden: $isHidden, ')
+          ..write('vaultCiphertext: $vaultCiphertext, ')
+          ..write('isTemplate: $isTemplate, ')
+          ..write('parentProjectId: $parentProjectId, ')
+          ..write('linkedTaskId: $linkedTaskId, ')
+          ..write('linkRole: $linkRole, ')
+          ..write('collaborationMode: $collaborationMode, ')
+          ..write('ownerUserId: $ownerUserId, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -353,6 +797,32 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isHiddenMeta = const VerificationMeta(
+    'isHidden',
+  );
+  @override
+  late final GeneratedColumn<bool> isHidden = GeneratedColumn<bool>(
+    'is_hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_hidden" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _vaultCiphertextMeta = const VerificationMeta(
+    'vaultCiphertext',
+  );
+  @override
+  late final GeneratedColumn<String> vaultCiphertext = GeneratedColumn<String>(
+    'vault_ciphertext',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isCompletedMeta = const VerificationMeta(
     'isCompleted',
   );
@@ -383,6 +853,17 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
   @override
   late final GeneratedColumn<String> delegate = GeneratedColumn<String>(
     'delegate',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _assigneeUserIdMeta = const VerificationMeta(
+    'assigneeUserId',
+  );
+  @override
+  late final GeneratedColumn<String> assigneeUserId = GeneratedColumn<String>(
+    'assignee_user_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -501,9 +982,12 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
     projectId,
     title,
     notes,
+    isHidden,
+    vaultCiphertext,
     isCompleted,
     dueAt,
     delegate,
+    assigneeUserId,
     location,
     latitude,
     longitude,
@@ -553,6 +1037,21 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('is_hidden')) {
+      context.handle(
+        _isHiddenMeta,
+        isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta),
+      );
+    }
+    if (data.containsKey('vault_ciphertext')) {
+      context.handle(
+        _vaultCiphertextMeta,
+        vaultCiphertext.isAcceptableOrUnknown(
+          data['vault_ciphertext']!,
+          _vaultCiphertextMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_completed')) {
       context.handle(
         _isCompletedMeta,
@@ -572,6 +1071,15 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
       context.handle(
         _delegateMeta,
         delegate.isAcceptableOrUnknown(data['delegate']!, _delegateMeta),
+      );
+    }
+    if (data.containsKey('assignee_user_id')) {
+      context.handle(
+        _assigneeUserIdMeta,
+        assigneeUserId.isAcceptableOrUnknown(
+          data['assignee_user_id']!,
+          _assigneeUserIdMeta,
+        ),
       );
     }
     if (data.containsKey('location')) {
@@ -656,6 +1164,14 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      isHidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_hidden'],
+      )!,
+      vaultCiphertext: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vault_ciphertext'],
+      ),
       isCompleted: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_completed'],
@@ -667,6 +1183,10 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
       delegate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}delegate'],
+      ),
+      assigneeUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}assignee_user_id'],
       ),
       location: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -718,9 +1238,14 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
   final String projectId;
   final String title;
   final String? notes;
+  final bool isHidden;
+  final String? vaultCiphertext;
   final bool isCompleted;
   final DateTime? dueAt;
   final String? delegate;
+
+  /// Auth user id when assigned to a team member (shared projects).
+  final String? assigneeUserId;
   final String? location;
   final double? latitude;
   final double? longitude;
@@ -741,9 +1266,12 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     required this.projectId,
     required this.title,
     this.notes,
+    required this.isHidden,
+    this.vaultCiphertext,
     required this.isCompleted,
     this.dueAt,
     this.delegate,
+    this.assigneeUserId,
     this.location,
     this.latitude,
     this.longitude,
@@ -763,12 +1291,19 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    map['is_hidden'] = Variable<bool>(isHidden);
+    if (!nullToAbsent || vaultCiphertext != null) {
+      map['vault_ciphertext'] = Variable<String>(vaultCiphertext);
+    }
     map['is_completed'] = Variable<bool>(isCompleted);
     if (!nullToAbsent || dueAt != null) {
       map['due_at'] = Variable<DateTime>(dueAt);
     }
     if (!nullToAbsent || delegate != null) {
       map['delegate'] = Variable<String>(delegate);
+    }
+    if (!nullToAbsent || assigneeUserId != null) {
+      map['assignee_user_id'] = Variable<String>(assigneeUserId);
     }
     if (!nullToAbsent || location != null) {
       map['location'] = Variable<String>(location);
@@ -798,6 +1333,10 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      isHidden: Value(isHidden),
+      vaultCiphertext: vaultCiphertext == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vaultCiphertext),
       isCompleted: Value(isCompleted),
       dueAt: dueAt == null && nullToAbsent
           ? const Value.absent()
@@ -805,6 +1344,9 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       delegate: delegate == null && nullToAbsent
           ? const Value.absent()
           : Value(delegate),
+      assigneeUserId: assigneeUserId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assigneeUserId),
       location: location == null && nullToAbsent
           ? const Value.absent()
           : Value(location),
@@ -835,9 +1377,12 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       projectId: serializer.fromJson<String>(json['projectId']),
       title: serializer.fromJson<String>(json['title']),
       notes: serializer.fromJson<String?>(json['notes']),
+      isHidden: serializer.fromJson<bool>(json['isHidden']),
+      vaultCiphertext: serializer.fromJson<String?>(json['vaultCiphertext']),
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       dueAt: serializer.fromJson<DateTime?>(json['dueAt']),
       delegate: serializer.fromJson<String?>(json['delegate']),
+      assigneeUserId: serializer.fromJson<String?>(json['assigneeUserId']),
       location: serializer.fromJson<String?>(json['location']),
       latitude: serializer.fromJson<double?>(json['latitude']),
       longitude: serializer.fromJson<double?>(json['longitude']),
@@ -857,9 +1402,12 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       'projectId': serializer.toJson<String>(projectId),
       'title': serializer.toJson<String>(title),
       'notes': serializer.toJson<String?>(notes),
+      'isHidden': serializer.toJson<bool>(isHidden),
+      'vaultCiphertext': serializer.toJson<String?>(vaultCiphertext),
       'isCompleted': serializer.toJson<bool>(isCompleted),
       'dueAt': serializer.toJson<DateTime?>(dueAt),
       'delegate': serializer.toJson<String?>(delegate),
+      'assigneeUserId': serializer.toJson<String?>(assigneeUserId),
       'location': serializer.toJson<String?>(location),
       'latitude': serializer.toJson<double?>(latitude),
       'longitude': serializer.toJson<double?>(longitude),
@@ -877,9 +1425,12 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     String? projectId,
     String? title,
     Value<String?> notes = const Value.absent(),
+    bool? isHidden,
+    Value<String?> vaultCiphertext = const Value.absent(),
     bool? isCompleted,
     Value<DateTime?> dueAt = const Value.absent(),
     Value<String?> delegate = const Value.absent(),
+    Value<String?> assigneeUserId = const Value.absent(),
     Value<String?> location = const Value.absent(),
     Value<double?> latitude = const Value.absent(),
     Value<double?> longitude = const Value.absent(),
@@ -894,9 +1445,16 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     projectId: projectId ?? this.projectId,
     title: title ?? this.title,
     notes: notes.present ? notes.value : this.notes,
+    isHidden: isHidden ?? this.isHidden,
+    vaultCiphertext: vaultCiphertext.present
+        ? vaultCiphertext.value
+        : this.vaultCiphertext,
     isCompleted: isCompleted ?? this.isCompleted,
     dueAt: dueAt.present ? dueAt.value : this.dueAt,
     delegate: delegate.present ? delegate.value : this.delegate,
+    assigneeUserId: assigneeUserId.present
+        ? assigneeUserId.value
+        : this.assigneeUserId,
     location: location.present ? location.value : this.location,
     latitude: latitude.present ? latitude.value : this.latitude,
     longitude: longitude.present ? longitude.value : this.longitude,
@@ -913,11 +1471,18 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       title: data.title.present ? data.title.value : this.title,
       notes: data.notes.present ? data.notes.value : this.notes,
+      isHidden: data.isHidden.present ? data.isHidden.value : this.isHidden,
+      vaultCiphertext: data.vaultCiphertext.present
+          ? data.vaultCiphertext.value
+          : this.vaultCiphertext,
       isCompleted: data.isCompleted.present
           ? data.isCompleted.value
           : this.isCompleted,
       dueAt: data.dueAt.present ? data.dueAt.value : this.dueAt,
       delegate: data.delegate.present ? data.delegate.value : this.delegate,
+      assigneeUserId: data.assigneeUserId.present
+          ? data.assigneeUserId.value
+          : this.assigneeUserId,
       location: data.location.present ? data.location.value : this.location,
       latitude: data.latitude.present ? data.latitude.value : this.latitude,
       longitude: data.longitude.present ? data.longitude.value : this.longitude,
@@ -941,9 +1506,12 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           ..write('projectId: $projectId, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
+          ..write('isHidden: $isHidden, ')
+          ..write('vaultCiphertext: $vaultCiphertext, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('dueAt: $dueAt, ')
           ..write('delegate: $delegate, ')
+          ..write('assigneeUserId: $assigneeUserId, ')
           ..write('location: $location, ')
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
@@ -963,9 +1531,12 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
     projectId,
     title,
     notes,
+    isHidden,
+    vaultCiphertext,
     isCompleted,
     dueAt,
     delegate,
+    assigneeUserId,
     location,
     latitude,
     longitude,
@@ -984,9 +1555,12 @@ class TaskRow extends DataClass implements Insertable<TaskRow> {
           other.projectId == this.projectId &&
           other.title == this.title &&
           other.notes == this.notes &&
+          other.isHidden == this.isHidden &&
+          other.vaultCiphertext == this.vaultCiphertext &&
           other.isCompleted == this.isCompleted &&
           other.dueAt == this.dueAt &&
           other.delegate == this.delegate &&
+          other.assigneeUserId == this.assigneeUserId &&
           other.location == this.location &&
           other.latitude == this.latitude &&
           other.longitude == this.longitude &&
@@ -1003,9 +1577,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
   final Value<String> projectId;
   final Value<String> title;
   final Value<String?> notes;
+  final Value<bool> isHidden;
+  final Value<String?> vaultCiphertext;
   final Value<bool> isCompleted;
   final Value<DateTime?> dueAt;
   final Value<String?> delegate;
+  final Value<String?> assigneeUserId;
   final Value<String?> location;
   final Value<double?> latitude;
   final Value<double?> longitude;
@@ -1021,9 +1598,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     this.projectId = const Value.absent(),
     this.title = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isHidden = const Value.absent(),
+    this.vaultCiphertext = const Value.absent(),
     this.isCompleted = const Value.absent(),
     this.dueAt = const Value.absent(),
     this.delegate = const Value.absent(),
+    this.assigneeUserId = const Value.absent(),
     this.location = const Value.absent(),
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
@@ -1040,9 +1620,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     required String projectId,
     required String title,
     this.notes = const Value.absent(),
+    this.isHidden = const Value.absent(),
+    this.vaultCiphertext = const Value.absent(),
     this.isCompleted = const Value.absent(),
     this.dueAt = const Value.absent(),
     this.delegate = const Value.absent(),
+    this.assigneeUserId = const Value.absent(),
     this.location = const Value.absent(),
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
@@ -1061,9 +1644,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Expression<String>? projectId,
     Expression<String>? title,
     Expression<String>? notes,
+    Expression<bool>? isHidden,
+    Expression<String>? vaultCiphertext,
     Expression<bool>? isCompleted,
     Expression<DateTime>? dueAt,
     Expression<String>? delegate,
+    Expression<String>? assigneeUserId,
     Expression<String>? location,
     Expression<double>? latitude,
     Expression<double>? longitude,
@@ -1080,9 +1666,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       if (projectId != null) 'project_id': projectId,
       if (title != null) 'title': title,
       if (notes != null) 'notes': notes,
+      if (isHidden != null) 'is_hidden': isHidden,
+      if (vaultCiphertext != null) 'vault_ciphertext': vaultCiphertext,
       if (isCompleted != null) 'is_completed': isCompleted,
       if (dueAt != null) 'due_at': dueAt,
       if (delegate != null) 'delegate': delegate,
+      if (assigneeUserId != null) 'assignee_user_id': assigneeUserId,
       if (location != null) 'location': location,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
@@ -1101,9 +1690,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     Value<String>? projectId,
     Value<String>? title,
     Value<String?>? notes,
+    Value<bool>? isHidden,
+    Value<String?>? vaultCiphertext,
     Value<bool>? isCompleted,
     Value<DateTime?>? dueAt,
     Value<String?>? delegate,
+    Value<String?>? assigneeUserId,
     Value<String?>? location,
     Value<double?>? latitude,
     Value<double?>? longitude,
@@ -1120,9 +1712,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
       projectId: projectId ?? this.projectId,
       title: title ?? this.title,
       notes: notes ?? this.notes,
+      isHidden: isHidden ?? this.isHidden,
+      vaultCiphertext: vaultCiphertext ?? this.vaultCiphertext,
       isCompleted: isCompleted ?? this.isCompleted,
       dueAt: dueAt ?? this.dueAt,
       delegate: delegate ?? this.delegate,
+      assigneeUserId: assigneeUserId ?? this.assigneeUserId,
       location: location ?? this.location,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
@@ -1151,6 +1746,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (isHidden.present) {
+      map['is_hidden'] = Variable<bool>(isHidden.value);
+    }
+    if (vaultCiphertext.present) {
+      map['vault_ciphertext'] = Variable<String>(vaultCiphertext.value);
+    }
     if (isCompleted.present) {
       map['is_completed'] = Variable<bool>(isCompleted.value);
     }
@@ -1159,6 +1760,9 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
     }
     if (delegate.present) {
       map['delegate'] = Variable<String>(delegate.value);
+    }
+    if (assigneeUserId.present) {
+      map['assignee_user_id'] = Variable<String>(assigneeUserId.value);
     }
     if (location.present) {
       map['location'] = Variable<String>(location.value);
@@ -1200,9 +1804,12 @@ class TasksCompanion extends UpdateCompanion<TaskRow> {
           ..write('projectId: $projectId, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
+          ..write('isHidden: $isHidden, ')
+          ..write('vaultCiphertext: $vaultCiphertext, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('dueAt: $dueAt, ')
           ..write('delegate: $delegate, ')
+          ..write('assigneeUserId: $assigneeUserId, ')
           ..write('location: $location, ')
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
@@ -2015,6 +2622,859 @@ class TaskDependenciesCompanion extends UpdateCompanion<TaskDependencyRow> {
   }
 }
 
+class $ProjectMembersTable extends ProjectMembers
+    with TableInfo<$ProjectMembersTable, ProjectMemberRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectMembersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id)',
+    ),
+  );
+  static const VerificationMeta _memberUserIdMeta = const VerificationMeta(
+    'memberUserId',
+  );
+  @override
+  late final GeneratedColumn<String> memberUserId = GeneratedColumn<String>(
+    'member_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _joinedAtMeta = const VerificationMeta(
+    'joinedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> joinedAt = GeneratedColumn<DateTime>(
+    'joined_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    ownerUserId,
+    projectId,
+    memberUserId,
+    email,
+    displayName,
+    joinedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectMemberRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('member_user_id')) {
+      context.handle(
+        _memberUserIdMeta,
+        memberUserId.isAcceptableOrUnknown(
+          data['member_user_id']!,
+          _memberUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_memberUserIdMeta);
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('joined_at')) {
+      context.handle(
+        _joinedAtMeta,
+        joinedAt.isAcceptableOrUnknown(data['joined_at']!, _joinedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {
+    ownerUserId,
+    projectId,
+    memberUserId,
+  };
+  @override
+  ProjectMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectMemberRow(
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      memberUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}member_user_id'],
+      )!,
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      ),
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      joinedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}joined_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectMembersTable createAlias(String alias) {
+    return $ProjectMembersTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectMemberRow extends DataClass
+    implements Insertable<ProjectMemberRow> {
+  final String ownerUserId;
+  final String projectId;
+  final String memberUserId;
+  final String? email;
+  final String? displayName;
+  final DateTime joinedAt;
+  const ProjectMemberRow({
+    required this.ownerUserId,
+    required this.projectId,
+    required this.memberUserId,
+    this.email,
+    this.displayName,
+    required this.joinedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['project_id'] = Variable<String>(projectId);
+    map['member_user_id'] = Variable<String>(memberUserId);
+    if (!nullToAbsent || email != null) {
+      map['email'] = Variable<String>(email);
+    }
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    map['joined_at'] = Variable<DateTime>(joinedAt);
+    return map;
+  }
+
+  ProjectMembersCompanion toCompanion(bool nullToAbsent) {
+    return ProjectMembersCompanion(
+      ownerUserId: Value(ownerUserId),
+      projectId: Value(projectId),
+      memberUserId: Value(memberUserId),
+      email: email == null && nullToAbsent
+          ? const Value.absent()
+          : Value(email),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      joinedAt: Value(joinedAt),
+    );
+  }
+
+  factory ProjectMemberRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectMemberRow(
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      memberUserId: serializer.fromJson<String>(json['memberUserId']),
+      email: serializer.fromJson<String?>(json['email']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      joinedAt: serializer.fromJson<DateTime>(json['joinedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'projectId': serializer.toJson<String>(projectId),
+      'memberUserId': serializer.toJson<String>(memberUserId),
+      'email': serializer.toJson<String?>(email),
+      'displayName': serializer.toJson<String?>(displayName),
+      'joinedAt': serializer.toJson<DateTime>(joinedAt),
+    };
+  }
+
+  ProjectMemberRow copyWith({
+    String? ownerUserId,
+    String? projectId,
+    String? memberUserId,
+    Value<String?> email = const Value.absent(),
+    Value<String?> displayName = const Value.absent(),
+    DateTime? joinedAt,
+  }) => ProjectMemberRow(
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    projectId: projectId ?? this.projectId,
+    memberUserId: memberUserId ?? this.memberUserId,
+    email: email.present ? email.value : this.email,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    joinedAt: joinedAt ?? this.joinedAt,
+  );
+  ProjectMemberRow copyWithCompanion(ProjectMembersCompanion data) {
+    return ProjectMemberRow(
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      memberUserId: data.memberUserId.present
+          ? data.memberUserId.value
+          : this.memberUserId,
+      email: data.email.present ? data.email.value : this.email,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      joinedAt: data.joinedAt.present ? data.joinedAt.value : this.joinedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectMemberRow(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('projectId: $projectId, ')
+          ..write('memberUserId: $memberUserId, ')
+          ..write('email: $email, ')
+          ..write('displayName: $displayName, ')
+          ..write('joinedAt: $joinedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    ownerUserId,
+    projectId,
+    memberUserId,
+    email,
+    displayName,
+    joinedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectMemberRow &&
+          other.ownerUserId == this.ownerUserId &&
+          other.projectId == this.projectId &&
+          other.memberUserId == this.memberUserId &&
+          other.email == this.email &&
+          other.displayName == this.displayName &&
+          other.joinedAt == this.joinedAt);
+}
+
+class ProjectMembersCompanion extends UpdateCompanion<ProjectMemberRow> {
+  final Value<String> ownerUserId;
+  final Value<String> projectId;
+  final Value<String> memberUserId;
+  final Value<String?> email;
+  final Value<String?> displayName;
+  final Value<DateTime> joinedAt;
+  final Value<int> rowid;
+  const ProjectMembersCompanion({
+    this.ownerUserId = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.memberUserId = const Value.absent(),
+    this.email = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.joinedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectMembersCompanion.insert({
+    required String ownerUserId,
+    required String projectId,
+    required String memberUserId,
+    this.email = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.joinedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : ownerUserId = Value(ownerUserId),
+       projectId = Value(projectId),
+       memberUserId = Value(memberUserId);
+  static Insertable<ProjectMemberRow> custom({
+    Expression<String>? ownerUserId,
+    Expression<String>? projectId,
+    Expression<String>? memberUserId,
+    Expression<String>? email,
+    Expression<String>? displayName,
+    Expression<DateTime>? joinedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (projectId != null) 'project_id': projectId,
+      if (memberUserId != null) 'member_user_id': memberUserId,
+      if (email != null) 'email': email,
+      if (displayName != null) 'display_name': displayName,
+      if (joinedAt != null) 'joined_at': joinedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectMembersCompanion copyWith({
+    Value<String>? ownerUserId,
+    Value<String>? projectId,
+    Value<String>? memberUserId,
+    Value<String?>? email,
+    Value<String?>? displayName,
+    Value<DateTime>? joinedAt,
+    Value<int>? rowid,
+  }) {
+    return ProjectMembersCompanion(
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      projectId: projectId ?? this.projectId,
+      memberUserId: memberUserId ?? this.memberUserId,
+      email: email ?? this.email,
+      displayName: displayName ?? this.displayName,
+      joinedAt: joinedAt ?? this.joinedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (memberUserId.present) {
+      map['member_user_id'] = Variable<String>(memberUserId.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (joinedAt.present) {
+      map['joined_at'] = Variable<DateTime>(joinedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectMembersCompanion(')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('projectId: $projectId, ')
+          ..write('memberUserId: $memberUserId, ')
+          ..write('email: $email, ')
+          ..write('displayName: $displayName, ')
+          ..write('joinedAt: $joinedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProjectInvitesTable extends ProjectInvites
+    with TableInfo<$ProjectInvitesTable, ProjectInviteRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectInvitesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerUserIdMeta = const VerificationMeta(
+    'ownerUserId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerUserId = GeneratedColumn<String>(
+    'owner_user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES projects (id)',
+    ),
+  );
+  static const VerificationMeta _emailMeta = const VerificationMeta('email');
+  @override
+  late final GeneratedColumn<String> email = GeneratedColumn<String>(
+    'email',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerUserId,
+    projectId,
+    email,
+    status,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_invites';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectInviteRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_user_id')) {
+      context.handle(
+        _ownerUserIdMeta,
+        ownerUserId.isAcceptableOrUnknown(
+          data['owner_user_id']!,
+          _ownerUserIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerUserIdMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('email')) {
+      context.handle(
+        _emailMeta,
+        email.isAcceptableOrUnknown(data['email']!, _emailMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_emailMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProjectInviteRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectInviteRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerUserId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_user_id'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      email: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}email'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectInvitesTable createAlias(String alias) {
+    return $ProjectInvitesTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectInviteRow extends DataClass
+    implements Insertable<ProjectInviteRow> {
+  final String id;
+  final String ownerUserId;
+  final String projectId;
+  final String email;
+  final String status;
+  final DateTime createdAt;
+  const ProjectInviteRow({
+    required this.id,
+    required this.ownerUserId,
+    required this.projectId,
+    required this.email,
+    required this.status,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_user_id'] = Variable<String>(ownerUserId);
+    map['project_id'] = Variable<String>(projectId);
+    map['email'] = Variable<String>(email);
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ProjectInvitesCompanion toCompanion(bool nullToAbsent) {
+    return ProjectInvitesCompanion(
+      id: Value(id),
+      ownerUserId: Value(ownerUserId),
+      projectId: Value(projectId),
+      email: Value(email),
+      status: Value(status),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ProjectInviteRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectInviteRow(
+      id: serializer.fromJson<String>(json['id']),
+      ownerUserId: serializer.fromJson<String>(json['ownerUserId']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      email: serializer.fromJson<String>(json['email']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ownerUserId': serializer.toJson<String>(ownerUserId),
+      'projectId': serializer.toJson<String>(projectId),
+      'email': serializer.toJson<String>(email),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ProjectInviteRow copyWith({
+    String? id,
+    String? ownerUserId,
+    String? projectId,
+    String? email,
+    String? status,
+    DateTime? createdAt,
+  }) => ProjectInviteRow(
+    id: id ?? this.id,
+    ownerUserId: ownerUserId ?? this.ownerUserId,
+    projectId: projectId ?? this.projectId,
+    email: email ?? this.email,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ProjectInviteRow copyWithCompanion(ProjectInvitesCompanion data) {
+    return ProjectInviteRow(
+      id: data.id.present ? data.id.value : this.id,
+      ownerUserId: data.ownerUserId.present
+          ? data.ownerUserId.value
+          : this.ownerUserId,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      email: data.email.present ? data.email.value : this.email,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectInviteRow(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('projectId: $projectId, ')
+          ..write('email: $email, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, ownerUserId, projectId, email, status, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectInviteRow &&
+          other.id == this.id &&
+          other.ownerUserId == this.ownerUserId &&
+          other.projectId == this.projectId &&
+          other.email == this.email &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt);
+}
+
+class ProjectInvitesCompanion extends UpdateCompanion<ProjectInviteRow> {
+  final Value<String> id;
+  final Value<String> ownerUserId;
+  final Value<String> projectId;
+  final Value<String> email;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const ProjectInvitesCompanion({
+    this.id = const Value.absent(),
+    this.ownerUserId = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.email = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProjectInvitesCompanion.insert({
+    required String id,
+    required String ownerUserId,
+    required String projectId,
+    required String email,
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerUserId = Value(ownerUserId),
+       projectId = Value(projectId),
+       email = Value(email);
+  static Insertable<ProjectInviteRow> custom({
+    Expression<String>? id,
+    Expression<String>? ownerUserId,
+    Expression<String>? projectId,
+    Expression<String>? email,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerUserId != null) 'owner_user_id': ownerUserId,
+      if (projectId != null) 'project_id': projectId,
+      if (email != null) 'email': email,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProjectInvitesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerUserId,
+    Value<String>? projectId,
+    Value<String>? email,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return ProjectInvitesCompanion(
+      id: id ?? this.id,
+      ownerUserId: ownerUserId ?? this.ownerUserId,
+      projectId: projectId ?? this.projectId,
+      email: email ?? this.email,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerUserId.present) {
+      map['owner_user_id'] = Variable<String>(ownerUserId.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (email.present) {
+      map['email'] = Variable<String>(email.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectInvitesCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerUserId: $ownerUserId, ')
+          ..write('projectId: $projectId, ')
+          ..write('email: $email, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2025,6 +3485,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TaskDependenciesTable taskDependencies = $TaskDependenciesTable(
     this,
   );
+  late final $ProjectMembersTable projectMembers = $ProjectMembersTable(this);
+  late final $ProjectInvitesTable projectInvites = $ProjectInvitesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2035,6 +3497,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     tags,
     taskTags,
     taskDependencies,
+    projectMembers,
+    projectInvites,
   ];
 }
 
@@ -2042,6 +3506,14 @@ typedef $$ProjectsTableCreateCompanionBuilder =
     ProjectsCompanion Function({
       required String id,
       required String name,
+      Value<bool> isHidden,
+      Value<String?> vaultCiphertext,
+      Value<bool> isTemplate,
+      Value<String?> parentProjectId,
+      Value<String?> linkedTaskId,
+      Value<int?> linkRole,
+      Value<String> collaborationMode,
+      Value<String?> ownerUserId,
       Value<int> sortOrder,
       Value<DateTime> createdAt,
       Value<int> rowid,
@@ -2050,6 +3522,14 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
     ProjectsCompanion Function({
       Value<String> id,
       Value<String> name,
+      Value<bool> isHidden,
+      Value<String?> vaultCiphertext,
+      Value<bool> isTemplate,
+      Value<String?> parentProjectId,
+      Value<String?> linkedTaskId,
+      Value<int?> linkRole,
+      Value<String> collaborationMode,
+      Value<String?> ownerUserId,
       Value<int> sortOrder,
       Value<DateTime> createdAt,
       Value<int> rowid,
@@ -2058,6 +3538,23 @@ typedef $$ProjectsTableUpdateCompanionBuilder =
 final class $$ProjectsTableReferences
     extends BaseReferences<_$AppDatabase, $ProjectsTable, ProjectRow> {
   $$ProjectsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ProjectsTable _parentProjectIdTable(_$AppDatabase db) =>
+      db.projects.createAlias('projects__parent_project_id__projects__id');
+
+  $$ProjectsTableProcessedTableManager? get parentProjectId {
+    final $_column = $_itemColumn<String>('parent_project_id');
+    if ($_column == null) return null;
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_parentProjectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$TasksTable, List<TaskRow>> _tasksRefsTable(
     _$AppDatabase db,
@@ -2073,6 +3570,42 @@ final class $$ProjectsTableReferences
     ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_tasksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ProjectMembersTable, List<ProjectMemberRow>>
+  _projectMembersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.projectMembers,
+    aliasName: 'projects__id__project_members__project_id',
+  );
+
+  $$ProjectMembersTableProcessedTableManager get projectMembersRefs {
+    final manager = $$ProjectMembersTableTableManager(
+      $_db,
+      $_db.projectMembers,
+    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_projectMembersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ProjectInvitesTable, List<ProjectInviteRow>>
+  _projectInvitesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.projectInvites,
+    aliasName: 'projects__id__project_invites__project_id',
+  );
+
+  $$ProjectInvitesTableProcessedTableManager get projectInvitesRefs {
+    final manager = $$ProjectInvitesTableTableManager(
+      $_db,
+      $_db.projectInvites,
+    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_projectInvitesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2098,6 +3631,41 @@ class $$ProjectsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vaultCiphertext => $composableBuilder(
+    column: $table.vaultCiphertext,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isTemplate => $composableBuilder(
+    column: $table.isTemplate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedTaskId => $composableBuilder(
+    column: $table.linkedTaskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get linkRole => $composableBuilder(
+    column: $table.linkRole,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collaborationMode => $composableBuilder(
+    column: $table.collaborationMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
@@ -2107,6 +3675,29 @@ class $$ProjectsTableFilterComposer
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$ProjectsTableFilterComposer get parentProjectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentProjectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> tasksRefs(
     Expression<bool> Function($$TasksTableFilterComposer f) f,
@@ -2124,6 +3715,56 @@ class $$ProjectsTableFilterComposer
           }) => $$TasksTableFilterComposer(
             $db: $db,
             $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> projectMembersRefs(
+    Expression<bool> Function($$ProjectMembersTableFilterComposer f) f,
+  ) {
+    final $$ProjectMembersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectMembers,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectMembersTableFilterComposer(
+            $db: $db,
+            $table: $db.projectMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> projectInvitesRefs(
+    Expression<bool> Function($$ProjectInvitesTableFilterComposer f) f,
+  ) {
+    final $$ProjectInvitesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectInvites,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectInvitesTableFilterComposer(
+            $db: $db,
+            $table: $db.projectInvites,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2153,6 +3794,41 @@ class $$ProjectsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vaultCiphertext => $composableBuilder(
+    column: $table.vaultCiphertext,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isTemplate => $composableBuilder(
+    column: $table.isTemplate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedTaskId => $composableBuilder(
+    column: $table.linkedTaskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get linkRole => $composableBuilder(
+    column: $table.linkRole,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collaborationMode => $composableBuilder(
+    column: $table.collaborationMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
@@ -2162,6 +3838,29 @@ class $$ProjectsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ProjectsTableOrderingComposer get parentProjectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentProjectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ProjectsTableAnnotationComposer
@@ -2179,11 +3878,65 @@ class $$ProjectsTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
+  GeneratedColumn<bool> get isHidden =>
+      $composableBuilder(column: $table.isHidden, builder: (column) => column);
+
+  GeneratedColumn<String> get vaultCiphertext => $composableBuilder(
+    column: $table.vaultCiphertext,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isTemplate => $composableBuilder(
+    column: $table.isTemplate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get linkedTaskId => $composableBuilder(
+    column: $table.linkedTaskId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get linkRole =>
+      $composableBuilder(column: $table.linkRole, builder: (column) => column);
+
+  GeneratedColumn<String> get collaborationMode => $composableBuilder(
+    column: $table.collaborationMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get parentProjectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.parentProjectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> tasksRefs<T extends Object>(
     Expression<T> Function($$TasksTableAnnotationComposer a) f,
@@ -2209,6 +3962,56 @@ class $$ProjectsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> projectMembersRefs<T extends Object>(
+    Expression<T> Function($$ProjectMembersTableAnnotationComposer a) f,
+  ) {
+    final $$ProjectMembersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectMembers,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectMembersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projectMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> projectInvitesRefs<T extends Object>(
+    Expression<T> Function($$ProjectInvitesTableAnnotationComposer a) f,
+  ) {
+    final $$ProjectInvitesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.projectInvites,
+      getReferencedColumn: (t) => t.projectId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectInvitesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projectInvites,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ProjectsTableTableManager
@@ -2224,7 +4027,12 @@ class $$ProjectsTableTableManager
           $$ProjectsTableUpdateCompanionBuilder,
           (ProjectRow, $$ProjectsTableReferences),
           ProjectRow,
-          PrefetchHooks Function({bool tasksRefs})
+          PrefetchHooks Function({
+            bool parentProjectId,
+            bool tasksRefs,
+            bool projectMembersRefs,
+            bool projectInvitesRefs,
+          })
         > {
   $$ProjectsTableTableManager(_$AppDatabase db, $ProjectsTable table)
     : super(
@@ -2241,12 +4049,28 @@ class $$ProjectsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
+                Value<String?> vaultCiphertext = const Value.absent(),
+                Value<bool> isTemplate = const Value.absent(),
+                Value<String?> parentProjectId = const Value.absent(),
+                Value<String?> linkedTaskId = const Value.absent(),
+                Value<int?> linkRole = const Value.absent(),
+                Value<String> collaborationMode = const Value.absent(),
+                Value<String?> ownerUserId = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProjectsCompanion(
                 id: id,
                 name: name,
+                isHidden: isHidden,
+                vaultCiphertext: vaultCiphertext,
+                isTemplate: isTemplate,
+                parentProjectId: parentProjectId,
+                linkedTaskId: linkedTaskId,
+                linkRole: linkRole,
+                collaborationMode: collaborationMode,
+                ownerUserId: ownerUserId,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -2255,12 +4079,28 @@ class $$ProjectsTableTableManager
               ({
                 required String id,
                 required String name,
+                Value<bool> isHidden = const Value.absent(),
+                Value<String?> vaultCiphertext = const Value.absent(),
+                Value<bool> isTemplate = const Value.absent(),
+                Value<String?> parentProjectId = const Value.absent(),
+                Value<String?> linkedTaskId = const Value.absent(),
+                Value<int?> linkRole = const Value.absent(),
+                Value<String> collaborationMode = const Value.absent(),
+                Value<String?> ownerUserId = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProjectsCompanion.insert(
                 id: id,
                 name: name,
+                isHidden: isHidden,
+                vaultCiphertext: vaultCiphertext,
+                isTemplate: isTemplate,
+                parentProjectId: parentProjectId,
+                linkedTaskId: linkedTaskId,
+                linkRole: linkRole,
+                collaborationMode: collaborationMode,
+                ownerUserId: ownerUserId,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -2273,32 +4113,121 @@ class $$ProjectsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({tasksRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (tasksRefs) db.tasks],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (tasksRefs)
-                    await $_getPrefetchedData<
-                      ProjectRow,
-                      $ProjectsTable,
-                      TaskRow
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ProjectsTableReferences
-                          ._tasksRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ProjectsTableReferences(db, table, p0).tasksRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.projectId == item.id),
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({
+                parentProjectId = false,
+                tasksRefs = false,
+                projectMembersRefs = false,
+                projectInvitesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (tasksRefs) db.tasks,
+                    if (projectMembersRefs) db.projectMembers,
+                    if (projectInvitesRefs) db.projectInvites,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (parentProjectId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.parentProjectId,
+                                    referencedTable: $$ProjectsTableReferences
+                                        ._parentProjectIdTable(db),
+                                    referencedColumn: $$ProjectsTableReferences
+                                        ._parentProjectIdTable(db)
+                                        .id,
+                                  )
+                                  as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (tasksRefs)
+                        await $_getPrefetchedData<
+                          ProjectRow,
+                          $ProjectsTable,
+                          TaskRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences
+                              ._tasksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).tasksRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.projectId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (projectMembersRefs)
+                        await $_getPrefetchedData<
+                          ProjectRow,
+                          $ProjectsTable,
+                          ProjectMemberRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences
+                              ._projectMembersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).projectMembersRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.projectId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (projectInvitesRefs)
+                        await $_getPrefetchedData<
+                          ProjectRow,
+                          $ProjectsTable,
+                          ProjectInviteRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProjectsTableReferences
+                              ._projectInvitesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProjectsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).projectInvitesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.projectId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2315,7 +4244,12 @@ typedef $$ProjectsTableProcessedTableManager =
       $$ProjectsTableUpdateCompanionBuilder,
       (ProjectRow, $$ProjectsTableReferences),
       ProjectRow,
-      PrefetchHooks Function({bool tasksRefs})
+      PrefetchHooks Function({
+        bool parentProjectId,
+        bool tasksRefs,
+        bool projectMembersRefs,
+        bool projectInvitesRefs,
+      })
     >;
 typedef $$TasksTableCreateCompanionBuilder =
     TasksCompanion Function({
@@ -2323,9 +4257,12 @@ typedef $$TasksTableCreateCompanionBuilder =
       required String projectId,
       required String title,
       Value<String?> notes,
+      Value<bool> isHidden,
+      Value<String?> vaultCiphertext,
       Value<bool> isCompleted,
       Value<DateTime?> dueAt,
       Value<String?> delegate,
+      Value<String?> assigneeUserId,
       Value<String?> location,
       Value<double?> latitude,
       Value<double?> longitude,
@@ -2343,9 +4280,12 @@ typedef $$TasksTableUpdateCompanionBuilder =
       Value<String> projectId,
       Value<String> title,
       Value<String?> notes,
+      Value<bool> isHidden,
+      Value<String?> vaultCiphertext,
       Value<bool> isCompleted,
       Value<DateTime?> dueAt,
       Value<String?> delegate,
+      Value<String?> assigneeUserId,
       Value<String?> location,
       Value<double?> latitude,
       Value<double?> longitude,
@@ -2461,6 +4401,16 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vaultCiphertext => $composableBuilder(
+    column: $table.vaultCiphertext,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isCompleted => $composableBuilder(
     column: $table.isCompleted,
     builder: (column) => ColumnFilters(column),
@@ -2473,6 +4423,11 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<String> get delegate => $composableBuilder(
     column: $table.delegate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assigneeUserId => $composableBuilder(
+    column: $table.assigneeUserId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2644,6 +4599,16 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vaultCiphertext => $composableBuilder(
+    column: $table.vaultCiphertext,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isCompleted => $composableBuilder(
     column: $table.isCompleted,
     builder: (column) => ColumnOrderings(column),
@@ -2656,6 +4621,11 @@ class $$TasksTableOrderingComposer
 
   ColumnOrderings<String> get delegate => $composableBuilder(
     column: $table.delegate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assigneeUserId => $composableBuilder(
+    column: $table.assigneeUserId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2746,6 +4716,14 @@ class $$TasksTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<bool> get isHidden =>
+      $composableBuilder(column: $table.isHidden, builder: (column) => column);
+
+  GeneratedColumn<String> get vaultCiphertext => $composableBuilder(
+    column: $table.vaultCiphertext,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isCompleted => $composableBuilder(
     column: $table.isCompleted,
     builder: (column) => column,
@@ -2756,6 +4734,11 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<String> get delegate =>
       $composableBuilder(column: $table.delegate, builder: (column) => column);
+
+  GeneratedColumn<String> get assigneeUserId => $composableBuilder(
+    column: $table.assigneeUserId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get location =>
       $composableBuilder(column: $table.location, builder: (column) => column);
@@ -2924,9 +4907,12 @@ class $$TasksTableTableManager
                 Value<String> projectId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
+                Value<String?> vaultCiphertext = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
                 Value<DateTime?> dueAt = const Value.absent(),
                 Value<String?> delegate = const Value.absent(),
+                Value<String?> assigneeUserId = const Value.absent(),
                 Value<String?> location = const Value.absent(),
                 Value<double?> latitude = const Value.absent(),
                 Value<double?> longitude = const Value.absent(),
@@ -2942,9 +4928,12 @@ class $$TasksTableTableManager
                 projectId: projectId,
                 title: title,
                 notes: notes,
+                isHidden: isHidden,
+                vaultCiphertext: vaultCiphertext,
                 isCompleted: isCompleted,
                 dueAt: dueAt,
                 delegate: delegate,
+                assigneeUserId: assigneeUserId,
                 location: location,
                 latitude: latitude,
                 longitude: longitude,
@@ -2962,9 +4951,12 @@ class $$TasksTableTableManager
                 required String projectId,
                 required String title,
                 Value<String?> notes = const Value.absent(),
+                Value<bool> isHidden = const Value.absent(),
+                Value<String?> vaultCiphertext = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
                 Value<DateTime?> dueAt = const Value.absent(),
                 Value<String?> delegate = const Value.absent(),
+                Value<String?> assigneeUserId = const Value.absent(),
                 Value<String?> location = const Value.absent(),
                 Value<double?> latitude = const Value.absent(),
                 Value<double?> longitude = const Value.absent(),
@@ -2980,9 +4972,12 @@ class $$TasksTableTableManager
                 projectId: projectId,
                 title: title,
                 notes: notes,
+                isHidden: isHidden,
+                vaultCiphertext: vaultCiphertext,
                 isCompleted: isCompleted,
                 dueAt: dueAt,
                 delegate: delegate,
+                assigneeUserId: assigneeUserId,
                 location: location,
                 latitude: latitude,
                 longitude: longitude,
@@ -4134,6 +6129,702 @@ typedef $$TaskDependenciesTableProcessedTableManager =
       TaskDependencyRow,
       PrefetchHooks Function({bool fromTaskId, bool toTaskId})
     >;
+typedef $$ProjectMembersTableCreateCompanionBuilder =
+    ProjectMembersCompanion Function({
+      required String ownerUserId,
+      required String projectId,
+      required String memberUserId,
+      Value<String?> email,
+      Value<String?> displayName,
+      Value<DateTime> joinedAt,
+      Value<int> rowid,
+    });
+typedef $$ProjectMembersTableUpdateCompanionBuilder =
+    ProjectMembersCompanion Function({
+      Value<String> ownerUserId,
+      Value<String> projectId,
+      Value<String> memberUserId,
+      Value<String?> email,
+      Value<String?> displayName,
+      Value<DateTime> joinedAt,
+      Value<int> rowid,
+    });
+
+final class $$ProjectMembersTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ProjectMembersTable, ProjectMemberRow> {
+  $$ProjectMembersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProjectsTable _projectIdTable(_$AppDatabase db) =>
+      db.projects.createAlias('project_members__project_id__projects__id');
+
+  $$ProjectsTableProcessedTableManager get projectId {
+    final $_column = $_itemColumn<String>('project_id')!;
+
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProjectMembersTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectMembersTable> {
+  $$ProjectMembersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get memberUserId => $composableBuilder(
+    column: $table.memberUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get joinedAt => $composableBuilder(
+    column: $table.joinedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProjectsTableFilterComposer get projectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectMembersTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectMembersTable> {
+  $$ProjectMembersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memberUserId => $composableBuilder(
+    column: $table.memberUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get joinedAt => $composableBuilder(
+    column: $table.joinedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProjectsTableOrderingComposer get projectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectMembersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectMembersTable> {
+  $$ProjectMembersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get memberUserId => $composableBuilder(
+    column: $table.memberUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get joinedAt =>
+      $composableBuilder(column: $table.joinedAt, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get projectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectMembersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectMembersTable,
+          ProjectMemberRow,
+          $$ProjectMembersTableFilterComposer,
+          $$ProjectMembersTableOrderingComposer,
+          $$ProjectMembersTableAnnotationComposer,
+          $$ProjectMembersTableCreateCompanionBuilder,
+          $$ProjectMembersTableUpdateCompanionBuilder,
+          (ProjectMemberRow, $$ProjectMembersTableReferences),
+          ProjectMemberRow,
+          PrefetchHooks Function({bool projectId})
+        > {
+  $$ProjectMembersTableTableManager(
+    _$AppDatabase db,
+    $ProjectMembersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectMembersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectMembersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectMembersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> memberUserId = const Value.absent(),
+                Value<String?> email = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<DateTime> joinedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectMembersCompanion(
+                ownerUserId: ownerUserId,
+                projectId: projectId,
+                memberUserId: memberUserId,
+                email: email,
+                displayName: displayName,
+                joinedAt: joinedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String ownerUserId,
+                required String projectId,
+                required String memberUserId,
+                Value<String?> email = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<DateTime> joinedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectMembersCompanion.insert(
+                ownerUserId: ownerUserId,
+                projectId: projectId,
+                memberUserId: memberUserId,
+                email: email,
+                displayName: displayName,
+                joinedAt: joinedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ProjectMembersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({projectId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (projectId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.projectId,
+                                referencedTable: $$ProjectMembersTableReferences
+                                    ._projectIdTable(db),
+                                referencedColumn:
+                                    $$ProjectMembersTableReferences
+                                        ._projectIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProjectMembersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectMembersTable,
+      ProjectMemberRow,
+      $$ProjectMembersTableFilterComposer,
+      $$ProjectMembersTableOrderingComposer,
+      $$ProjectMembersTableAnnotationComposer,
+      $$ProjectMembersTableCreateCompanionBuilder,
+      $$ProjectMembersTableUpdateCompanionBuilder,
+      (ProjectMemberRow, $$ProjectMembersTableReferences),
+      ProjectMemberRow,
+      PrefetchHooks Function({bool projectId})
+    >;
+typedef $$ProjectInvitesTableCreateCompanionBuilder =
+    ProjectInvitesCompanion Function({
+      required String id,
+      required String ownerUserId,
+      required String projectId,
+      required String email,
+      Value<String> status,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$ProjectInvitesTableUpdateCompanionBuilder =
+    ProjectInvitesCompanion Function({
+      Value<String> id,
+      Value<String> ownerUserId,
+      Value<String> projectId,
+      Value<String> email,
+      Value<String> status,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$ProjectInvitesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ProjectInvitesTable, ProjectInviteRow> {
+  $$ProjectInvitesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProjectsTable _projectIdTable(_$AppDatabase db) =>
+      db.projects.createAlias('project_invites__project_id__projects__id');
+
+  $$ProjectsTableProcessedTableManager get projectId {
+    final $_column = $_itemColumn<String>('project_id')!;
+
+    final manager = $$ProjectsTableTableManager(
+      $_db,
+      $_db.projects,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProjectInvitesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectInvitesTable> {
+  $$ProjectInvitesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProjectsTableFilterComposer get projectId {
+    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableFilterComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectInvitesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectInvitesTable> {
+  $$ProjectInvitesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get email => $composableBuilder(
+    column: $table.email,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProjectsTableOrderingComposer get projectId {
+    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableOrderingComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectInvitesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectInvitesTable> {
+  $$ProjectInvitesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerUserId => $composableBuilder(
+    column: $table.ownerUserId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get email =>
+      $composableBuilder(column: $table.email, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ProjectsTableAnnotationComposer get projectId {
+    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.projectId,
+      referencedTable: $db.projects,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProjectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.projects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProjectInvitesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectInvitesTable,
+          ProjectInviteRow,
+          $$ProjectInvitesTableFilterComposer,
+          $$ProjectInvitesTableOrderingComposer,
+          $$ProjectInvitesTableAnnotationComposer,
+          $$ProjectInvitesTableCreateCompanionBuilder,
+          $$ProjectInvitesTableUpdateCompanionBuilder,
+          (ProjectInviteRow, $$ProjectInvitesTableReferences),
+          ProjectInviteRow,
+          PrefetchHooks Function({bool projectId})
+        > {
+  $$ProjectInvitesTableTableManager(
+    _$AppDatabase db,
+    $ProjectInvitesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectInvitesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectInvitesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectInvitesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerUserId = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> email = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectInvitesCompanion(
+                id: id,
+                ownerUserId: ownerUserId,
+                projectId: projectId,
+                email: email,
+                status: status,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerUserId,
+                required String projectId,
+                required String email,
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProjectInvitesCompanion.insert(
+                id: id,
+                ownerUserId: ownerUserId,
+                projectId: projectId,
+                email: email,
+                status: status,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$ProjectInvitesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({projectId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (projectId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.projectId,
+                                referencedTable: $$ProjectInvitesTableReferences
+                                    ._projectIdTable(db),
+                                referencedColumn:
+                                    $$ProjectInvitesTableReferences
+                                        ._projectIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProjectInvitesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectInvitesTable,
+      ProjectInviteRow,
+      $$ProjectInvitesTableFilterComposer,
+      $$ProjectInvitesTableOrderingComposer,
+      $$ProjectInvitesTableAnnotationComposer,
+      $$ProjectInvitesTableCreateCompanionBuilder,
+      $$ProjectInvitesTableUpdateCompanionBuilder,
+      (ProjectInviteRow, $$ProjectInvitesTableReferences),
+      ProjectInviteRow,
+      PrefetchHooks Function({bool projectId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4147,4 +6838,8 @@ class $AppDatabaseManager {
       $$TaskTagsTableTableManager(_db, _db.taskTags);
   $$TaskDependenciesTableTableManager get taskDependencies =>
       $$TaskDependenciesTableTableManager(_db, _db.taskDependencies);
+  $$ProjectMembersTableTableManager get projectMembers =>
+      $$ProjectMembersTableTableManager(_db, _db.projectMembers);
+  $$ProjectInvitesTableTableManager get projectInvites =>
+      $$ProjectInvitesTableTableManager(_db, _db.projectInvites);
 }

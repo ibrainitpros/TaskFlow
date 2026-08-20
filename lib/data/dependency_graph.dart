@@ -37,4 +37,37 @@ abstract final class DependencyGraph {
       (d) => d.fromTaskId == fromId && d.toTaskId == toId,
     );
   }
+
+  /// Tasks blocked from being marked done because an ancestor is incomplete.
+  ///
+  /// Blocking is transitive: on a line A → B → C, only the top incomplete
+  /// task may be completed. If A is undone while B is still done, C stays
+  /// blocked until every ancestor is complete again.
+  static Set<String> blockedTaskIds({
+    required Iterable<Task> tasks,
+    required List<TaskDependency> dependencies,
+  }) {
+    final incomplete = {
+      for (final t in tasks)
+        if (!t.isCompleted) t.id,
+    };
+    if (incomplete.isEmpty || dependencies.isEmpty) return {};
+
+    final outgoing = <String, List<String>>{};
+    for (final dep in dependencies) {
+      outgoing.putIfAbsent(dep.fromTaskId, () => []).add(dep.toTaskId);
+    }
+
+    final blocked = <String>{};
+    final stack = <String>[...incomplete];
+    while (stack.isNotEmpty) {
+      final current = stack.removeLast();
+      for (final childId in outgoing[current] ?? const <String>[]) {
+        if (blocked.add(childId)) {
+          stack.add(childId);
+        }
+      }
+    }
+    return blocked;
+  }
 }

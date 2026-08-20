@@ -97,6 +97,7 @@ class _TagEditorDialogState extends State<_TagEditorDialog> {
       if (widget.tag != null) widget.tag!.colorValue,
     }.toList();
 
+    final themeColors = context.colors;
     return AlertDialog(
       title: Text(_isNew ? 'New Tag' : 'Edit Tag'),
       content: Form(
@@ -111,9 +112,9 @@ class _TagEditorDialogState extends State<_TagEditorDialog> {
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submit(),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Tag name',
-                hintStyle: TextStyle(color: AppColors.textMuted),
+                hintStyle: TextStyle(color: themeColors.textMuted),
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
@@ -126,7 +127,7 @@ class _TagEditorDialogState extends State<_TagEditorDialog> {
             Text(
               'Color',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: themeColors.textSecondary,
                   ),
             ),
             const SizedBox(height: 8),
@@ -145,7 +146,7 @@ class _TagEditorDialogState extends State<_TagEditorDialog> {
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: _colorValue == color
-                              ? AppColors.textPrimary
+                              ? themeColors.textPrimary
                               : Colors.transparent,
                           width: 2.5,
                         ),

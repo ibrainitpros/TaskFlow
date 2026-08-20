@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:taskflow/app/app.dart';
+import 'package:taskflow/core/magic/magic_todo_service.dart';
 import 'package:taskflow/core/notifications/task_reminder_service.dart';
 import 'package:taskflow/data/database/app_database.dart';
-import 'package:taskflow/data/database/connection.dart';
 import 'package:taskflow/data/providers.dart';
 import 'package:taskflow/data/seed/seed_data.dart';
+import 'package:taskflow/data/sync/cloud_sync_service.dart';
 import 'package:taskflow/features/flowchart/flowchart_node.dart';
+import 'package:taskflow/core/theme/app_theme.dart';
+import 'package:taskflow/features/shell/app_shell.dart';
+import 'package:taskflow/features/vault/vault_lock_repository.dart';
+import 'package:taskflow/features/vault/vault_providers.dart';
+import 'package:taskflow/features/vault/vault_visibility.dart';
+
+import 'support/memory_database.dart';
 
 void main() {
   Future<AppDatabase> pumpApp(WidgetTester tester) async {
@@ -16,7 +23,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final db = AppDatabase.forTesting(openMemoryConnection());
+    final db = openMemoryDatabase();
     await SeedData(db).seed();
 
     await tester.pumpWidget(
@@ -24,8 +31,25 @@ void main() {
         overrides: [
           appDatabaseProvider.overrideWithValue(db),
           taskReminderProvider.overrideWithValue(NoopTaskReminderService()),
+          cloudSyncProvider.overrideWithValue(NoopCloudSync()),
+          magicTodoServiceProvider.overrideWithValue(const NoopMagicTodoClient()),
+          sessionReadyProvider.overrideWith((ref) async {}),
+          databaseReadyProvider.overrideWith((ref) async {}),
+          visibleProjectsProvider.overrideWith((ref) async {
+            return ref.watch(projectsProvider).value ?? const [];
+          }),
+          visibleTasksProvider.overrideWith((ref) async {
+            return ref.watch(tasksProvider).value ?? const [];
+          }),
+          vaultStatusProvider.overrideWith((ref) async {
+            return const VaultStatus(vaultConfigured: false);
+          }),
         ],
-        child: const TaskFlowApp(),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          home: const AppShell(),
+        ),
       ),
     );
     await tester.pumpAndSettle();

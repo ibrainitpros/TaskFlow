@@ -16,7 +16,7 @@ Future<bool> confirmDeleteTag(
             ? '“$tagName” will be removed permanently.'
             : '“$tagName” will be removed from $taskCount '
                 '${taskCount == 1 ? 'task' : 'tasks'} and deleted permanently.',
-        style: const TextStyle(color: AppColors.textPrimary),
+        style: TextStyle(color: context.colors.textPrimary),
       ),
       actions: [
         TextButton(

@@ -7,7 +7,8 @@ import '../../data/models/models.dart';
 /// Layout helpers for flowchart node placement and auto-arrangement.
 abstract final class FlowchartLayout {
   static const double nodeWidth = 220;
-  static const double nodeHeight = 58;
+  /// Tall enough for up to 3 wrapped title lines on the card.
+  static const double nodeHeight = 76;
   static const double projectLaneWidth = 680;
   static const double projectStackGap = 140;
   static const double canvasPadding = 80;

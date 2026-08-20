@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/magic/magic_breakdown_runner.dart';
+import '../../core/magic/magic_generating_provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../../data/completion_messages.dart';
+import '../../data/due_date_constraints.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../../data/task_filters.dart';
+import '../auth/auth_providers.dart';
+import '../shell/link_sub_project_dialog.dart';
 import '../shell/shell_state.dart';
 import '../task_editor/task_editor_sheet.dart';
 import 'flowchart_edges_painter.dart';
@@ -13,7 +19,16 @@ import 'flowchart_node.dart';
 
 enum _LinkMode { none, child, prerequisite }
 
-enum _EdgeAction { reverse, delete }
+enum _EdgeAction { reverse, insertBetween, delete }
+
+String _linkResultMessage(LinkResult result) {
+  return switch (result) {
+    LinkResult.ok => 'Linked parent → child',
+    LinkResult.dueDateConflict => 'Could not link (due dates conflict)',
+    LinkResult.duplicateOrCycle =>
+      'Could not link (duplicate or would create a cycle)',
+  };
+}
 
 class FlowchartView extends ConsumerStatefulWidget {
   const FlowchartView({super.key});
@@ -37,6 +52,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
   final _transformationController = TransformationController();
   final _viewerKey = GlobalKey();
   bool _arranging = false;
+  int? _handledFocusToken;
 
   // Cached for gesture end handlers.
   List<Task> _visibleTasks = const [];
@@ -124,6 +140,59 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
     };
   }
 
+  void _focusTaskIfNeeded(Map<String, Offset> positions) {
+    final shell = ref.read(shellProvider);
+    final taskId = shell.focusedTaskId;
+    if (taskId == null) return;
+    if (_handledFocusToken == shell.focusToken) return;
+    if (positions[taskId] == null) return;
+
+    _handledFocusToken = shell.focusToken;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() {
+        _selectedTaskId = taskId;
+        _selectedDependencyId = null;
+      });
+      _panToTask(taskId, positions);
+      ref.read(shellProvider.notifier).clearFocusedTask();
+    });
+  }
+
+  void _panToTask(String taskId, Map<String, Offset> positions) {
+    final pos = positions[taskId];
+    final box = _viewerKey.currentContext?.findRenderObject() as RenderBox?;
+    if (pos == null || box == null || !box.hasSize) {
+      // Viewer may not be laid out yet on the first frame after switching views.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final retryPos = _positions[taskId];
+        final retryBox =
+            _viewerKey.currentContext?.findRenderObject() as RenderBox?;
+        if (retryPos == null || retryBox == null || !retryBox.hasSize) return;
+        _applyPan(retryPos, retryBox.size);
+      });
+      return;
+    }
+    _applyPan(pos, box.size);
+  }
+
+  void _applyPan(Offset pos, Size viewport) {
+    final center = FlowchartLayout.nodeCenter(
+      pos.translate(0, FlowchartNode.portInset),
+    );
+    const scale = 1.0;
+    _transformationController.value = Matrix4.identity()
+      ..translateByDouble(
+        viewport.width / 2 - center.dx * scale,
+        viewport.height / 2 - center.dy * scale,
+        0,
+        1,
+      )
+      ..scaleByDouble(scale, scale, 1, 1);
+  }
+
   Future<void> _onCanvasTap(Offset canvasLocal) async {
     if (_interacting) return;
 
@@ -154,11 +223,12 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
   Future<void> _showEdgeActions(TaskDependency dependency) async {
     final action = await showModalBottomSheet<_EdgeAction>(
       context: context,
-      backgroundColor: AppColors.background,
+      backgroundColor: context.colors.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (context) {
+        final colors = context.colors;
         return SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -168,7 +238,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.divider,
+                  color: colors.divider,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -178,6 +248,14 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                 title: const Text('Change direction'),
                 subtitle: const Text('Parent becomes child and positions swap'),
                 onTap: () => Navigator.pop(context, _EdgeAction.reverse),
+              ),
+              ListTile(
+                leading: const Icon(Icons.add_box_outlined),
+                title: const Text('Insert task between'),
+                subtitle: const Text(
+                  'New task becomes child of parent and parent of child',
+                ),
+                onTap: () => Navigator.pop(context, _EdgeAction.insertBetween),
               ),
               ListTile(
                 leading: const Icon(Icons.link_off_rounded, color: Colors.redAccent),
@@ -199,6 +277,8 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
     switch (action) {
       case _EdgeAction.reverse:
         await _reverseEdge(dependency);
+      case _EdgeAction.insertBetween:
+        await _insertBetweenEdge(dependency);
       case _EdgeAction.delete:
         await _deleteEdge(dependency);
     }
@@ -208,17 +288,21 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
     final fatherWorld = _positions[dependency.fromTaskId];
     final childWorld = _positions[dependency.toTaskId];
 
-    final ok = await ref.read(taskActionsProvider).reverseDependency(
+    final result = await ref.read(taskActionsProvider).reverseDependency(
           fromTaskId: dependency.fromTaskId,
           toTaskId: dependency.toTaskId,
         );
     if (!mounted) return;
 
-    if (!ok) {
+    if (result != LinkResult.ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not reverse (would create a cycle)'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(
+            result == LinkResult.dueDateConflict
+                ? 'Could not reverse (due dates conflict)'
+                : 'Could not reverse (would create a cycle)',
+          ),
+          duration: const Duration(seconds: 2),
         ),
       );
       return;
@@ -259,6 +343,29 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
         duration: Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _insertBetweenEdge(TaskDependency dependency) async {
+    final mid = await ref.read(taskActionsProvider).insertTaskBetween(
+          fromTaskId: dependency.fromTaskId,
+          toTaskId: dependency.toTaskId,
+        );
+    if (!mounted) return;
+
+    if (mid == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not insert task on this link'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _selectedTaskId = mid.id);
+    await _autoArrange(extraTask: mid);
+    if (!mounted) return;
+    await showTaskEditor(context, task: mid);
   }
 
   void _startMove(Task task, Offset worldTopLeft, Offset globalPosition) {
@@ -338,18 +445,14 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
 
     if (joinTargetId == null || !mounted) return;
 
-    final ok = await ref.read(taskActionsProvider).linkDependency(
+    final result = await ref.read(taskActionsProvider).linkDependency(
           fromTaskId: task.id,
           toTaskId: joinTargetId,
         );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          ok
-              ? 'Linked parent → child'
-              : 'Could not link (duplicate or would create a cycle)',
-        ),
+        content: Text(_linkResultMessage(result)),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -429,7 +532,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
     final fatherId = mode == _LinkMode.child ? fromId : targetId;
     final childId = mode == _LinkMode.child ? targetId : fromId;
 
-    final ok = await ref.read(taskActionsProvider).linkDependency(
+    final result = await ref.read(taskActionsProvider).linkDependency(
           fromTaskId: fatherId,
           toTaskId: childId,
         );
@@ -437,11 +540,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          ok
-              ? 'Linked parent → child'
-              : 'Could not link (duplicate or would create a cycle)',
-        ),
+        content: Text(_linkResultMessage(result)),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -470,13 +569,35 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
   }
 
   Future<void> _toggleCompleted(Task task, bool value) async {
+    final gateTaskIds = ref.read(gateTaskIdsProvider);
     final ok = await ref.read(taskActionsProvider).setCompleted(task.id, value);
     if (!mounted || ok) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Complete all prerequisite tasks first'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(
+          completionBlockedMessage(
+            task: task,
+            currentUserId: ref.read(authUserProvider)?.id,
+            gateTaskIds: gateTaskIds,
+          ),
+        ),
+        duration: const Duration(seconds: 2),
       ),
+    );
+  }
+
+  Future<void> _linkSubProject(Task task) async {
+    final subProjects = ref.read(subProjectByGateTaskProvider);
+    if (subProjects.containsKey(task.id)) {
+      await showTaskEditor(context, task: task);
+      return;
+    }
+    await showLinkSubProjectDialog(
+      context,
+      mode: SubProjectDialogMode.create,
+      parentProjectId: task.projectId,
+      linkedTaskId: task.id,
+      defaultName: task.title.trim().isEmpty ? 'Sub-project' : task.title.trim(),
     );
   }
 
@@ -554,28 +675,34 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
   @override
   Widget build(BuildContext context) {
     final shell = ref.watch(shellProvider);
-    final tasksAsync = ref.watch(tasksProvider);
-    final projectsAsync = ref.watch(projectsProvider);
+    final tasksAsync = ref.watch(uiTasksProvider);
+    final projectsAsync = ref.watch(uiProjectsProvider);
     final tagsAsync = ref.watch(tagsProvider);
     final depsAsync = ref.watch(dependenciesProvider);
     final blocked = ref.watch(blockedTaskIdsProvider);
+    final gateTaskIds = ref.watch(gateTaskIdsProvider);
+    final magicGenerating = ref.watch(magicGeneratingIdsProvider);
+    final templateProjectIds = ref.watch(templateProjectIdsProvider);
+    final completionEnabled = !ref.watch(isTemplateContextProvider);
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final stackProjects = FlowchartLayout.stackProjectsVertically(viewportWidth);
 
+    final colors = context.colors;
+
     return tasksAsync.when(
-      loading: () => const ColoredBox(
-        color: AppColors.canvas,
-        child: Center(
+      loading: () => ColoredBox(
+        color: colors.canvas,
+        child: const Center(
           child: CircularProgressIndicator(color: AppColors.accent),
         ),
       ),
       error: (error, _) => ColoredBox(
-        color: AppColors.canvas,
+        color: colors.canvas,
         child: Center(
           child: Text(
             'Could not load flowchart:\n$error',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: colors.textSecondary),
           ),
         ),
       ),
@@ -596,15 +723,16 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
           projectIds: projectIds,
           tagIds: tagIds,
           showCompleted: shell.showCompleted,
+          templateProjectIds: templateProjectIds,
         );
 
         if (filtered.isEmpty) {
-          return const ColoredBox(
-            color: AppColors.canvas,
+          return ColoredBox(
+            color: colors.canvas,
             child: Center(
               child: Text(
                 'No tasks in this flowchart',
-                style: TextStyle(color: AppColors.textSecondary),
+                style: TextStyle(color: colors.textSecondary),
               ),
             ),
           );
@@ -620,6 +748,8 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
         _dependencies = deps;
         _positions = positions;
         _stackProjects = stackProjects;
+
+        _focusTaskIfNeeded(positions);
 
         final rawForSize = FlowchartLayout.positionsFor(
           tasks: filtered,
@@ -678,7 +808,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
         }
 
         return ColoredBox(
-          color: AppColors.canvas,
+          color: colors.canvas,
           child: Stack(
             children: [
               InteractiveViewer(
@@ -713,6 +843,9 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                               visibleTaskIds: visibleIds,
                               completedIds: completedIds,
                               blockedIds: blocked,
+                              gridDotColor: colors.gridDot,
+                              edgeColor: AppColors.edgeBlue,
+                              edgeMutedColor: colors.edgeMuted,
                               selectedDependencyId: _selectedDependencyId,
                               linkPreviewStart: linkStart,
                               linkPreviewEnd: linkEnd,
@@ -730,6 +863,7 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                             fatherCount: fatherCounts[task.id] ?? 0,
                             childCount: childCounts[task.id] ?? 0,
                             isBlocked: blocked.contains(task.id),
+                            isGateTask: gateTaskIds.contains(task.id),
                             isSelected: _selectedTaskId == task.id,
                             isDragging: _draggingTaskId == task.id,
                             isChildLinkSource: _linkMode == _LinkMode.child &&
@@ -738,6 +872,10 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                                 _linkMode == _LinkMode.prerequisite &&
                                     _linkingFromId == task.id,
                             isLinkTargetHover: _linkHoverTargetId == task.id,
+                            isMagicGenerating:
+                                magicGenerating.contains(task.id),
+                            completionEnabled: completionEnabled,
+                            currentUserId: ref.watch(authUserProvider)?.id,
                             onTap: () {
                               if (_interacting) return;
                               setState(() {
@@ -775,6 +913,9 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                             onCreatePrerequisite: () =>
                                 _createPrerequisite(task),
                             onCreateChild: () => _createChild(task),
+                            onMagicBreakdown: () =>
+                                runMagicBreakdown(context, ref, task),
+                            onLinkSubProject: () => _linkSubProject(task),
                           ),
                         ),
                     ],
@@ -802,8 +943,8 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                         alignment: Alignment.centerRight,
                         child: FloatingActionButton.extended(
                           onPressed: _arranging ? null : _autoArrange,
-                          backgroundColor: AppColors.background,
-                          foregroundColor: AppColors.textPrimary,
+                          backgroundColor: colors.background,
+                          foregroundColor: colors.textPrimary,
                           elevation: 2,
                           icon: _arranging
                               ? const SizedBox(
@@ -824,18 +965,18 @@ class _FlowchartViewState extends ConsumerState<FlowchartView> {
                       ),
                       const SizedBox(height: 8),
                       Material(
-                        color: AppColors.background.withValues(alpha: 0.94),
+                        color: colors.background.withValues(alpha: 0.94),
                         borderRadius: BorderRadius.circular(8),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 8,
                           ),
                           child: Text(
-                            'Drag a card onto another to join (dragged = parent) · Tap ↑ / + to add · Drag ports to link · Tap a line to reverse or delete',
+                            'Drag a card onto another to join (dragged = parent) · Tap ↑ / + to add · Drag ports to link · Tap a line to reverse, insert, or delete',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: AppColors.textSecondary,
+                              color: colors.textSecondary,
                               fontSize: 12,
                             ),
                           ),

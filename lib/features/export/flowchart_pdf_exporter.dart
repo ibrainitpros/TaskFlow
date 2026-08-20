@@ -140,7 +140,7 @@ class FlowchartPdfExporter {
           pw.Expanded(
             child: pw.Text(
               task.title,
-              maxLines: 2,
+              maxLines: 3,
               style: pw.TextStyle(
                 fontSize: 10,
                 color: task.isCompleted ? PdfColors.grey600 : PdfColors.black,
